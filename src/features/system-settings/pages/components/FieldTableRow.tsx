@@ -139,7 +139,7 @@ export const FieldTableRow: React.FC<FieldTableRowProps> = ({
           <button
             type="button"
             onClick={onEdit}
-            className="text-[var(--color-link)] hover:underline"
+            className="text-blue-500 hover:text-blue-600 hover:underline"
           >
             编辑
           </button>
@@ -151,7 +151,11 @@ export const FieldTableRow: React.FC<FieldTableRowProps> = ({
             <button
               type="button"
               onClick={() => onToggleActive()}
-              className="text-[var(--color-text-secondary)] hover:underline"
+              className={
+                field.isActive
+                  ? 'text-red-500 hover:text-red-600 hover:underline'
+                  : 'text-blue-500 hover:text-blue-600 hover:underline'
+              }
             >
               {field.isActive ? '停用' : '启用'}
             </button>
