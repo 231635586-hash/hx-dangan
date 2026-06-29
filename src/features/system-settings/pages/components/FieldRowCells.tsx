@@ -76,7 +76,7 @@ export const FieldRowCells: React.FC<FieldRowCellsProps> = ({
   return (
     <>
       {/* 字段名称 */}
-      <td className="py-2.5 px-3 text-sm" style={{ width: '24%' }}>
+      <td className="py-2.5 px-3 text-sm" style={{ width: '22%' }}>
         {editingLabel ? (
           <input
             ref={inputRef}
@@ -105,7 +105,7 @@ export const FieldRowCells: React.FC<FieldRowCellsProps> = ({
       </td>
 
       {/* 类型 */}
-      <td className="py-2.5 px-3 text-sm" style={{ width: '10%' }}>
+      <td className="py-2.5 px-3 text-sm" style={{ width: '8%' }}>
         {field.isSystem ? (
           <span className="inline-flex items-center px-1.5 py-0.5 text-[10px] font-medium rounded bg-blue-50 text-blue-600 border border-blue-200">
             系统
@@ -118,7 +118,7 @@ export const FieldRowCells: React.FC<FieldRowCellsProps> = ({
       </td>
 
       {/* 入职表显示 */}
-      <td className="py-2.5 px-3 text-sm text-center" style={{ width: '12%' }}>
+      <td className="py-2.5 px-3 text-sm text-center" style={{ width: '13%' }}>
         <InlineSwitch
           checked={field.displayInOnboarding}
           onChange={(v) => onToggleProperty(field.id, 'displayInOnboarding', v)}
@@ -137,7 +137,7 @@ export const FieldRowCells: React.FC<FieldRowCellsProps> = ({
       </td>
 
       {/* 个人可见 */}
-      <td className="py-2.5 px-3 text-sm text-center" style={{ width: '12%' }}>
+      <td className="py-2.5 px-3 text-sm text-center" style={{ width: '13%' }}>
         <InlineSwitch
           checked={field.displayInPersonalShow}
           onChange={(v) => onToggleProperty(field.id, 'displayInPersonalShow', v)}
@@ -146,8 +146,8 @@ export const FieldRowCells: React.FC<FieldRowCellsProps> = ({
       </td>
 
       {/* 操作 */}
-      <td className="py-2.5 px-3 text-sm" style={{ width: '14%' }}>
-        <div className="flex items-center gap-2">
+      <td className="py-2.5 px-3 text-sm whitespace-nowrap" style={{ width: '18%', minWidth: 120 }}>
+        <div className="flex items-center gap-2 flex-nowrap">
           <button
             type="button"
             onClick={() => onEdit(field)}
@@ -155,15 +155,18 @@ export const FieldRowCells: React.FC<FieldRowCellsProps> = ({
             title={!showField ? '已停用字段不可编辑，请先启用' : ''}
             className={
               showField
-                ? 'text-blue-500 hover:text-blue-600 hover:underline cursor-pointer'
-                : 'text-gray-300 cursor-not-allowed'
+                ? 'text-blue-500 hover:text-blue-600 hover:underline cursor-pointer flex-shrink-0'
+                : 'text-gray-300 cursor-not-allowed flex-shrink-0'
             }
           >
             编辑
           </button>
           {field.isSystem ? (
-            <span className="text-xs text-[var(--color-text-disabled)]">
-              核心字段不可停用
+            <span
+              className="inline-flex items-center px-1.5 py-0.5 text-[10px] font-medium rounded bg-gray-100 text-gray-600 border border-gray-200 whitespace-nowrap"
+              title="核心字段不可停用"
+            >
+              🔒 系统
             </span>
           ) : showField ? (
             <button

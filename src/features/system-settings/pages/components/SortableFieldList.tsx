@@ -88,23 +88,23 @@ export const SortableFieldList: React.FC<SortableFieldListProps> = (props) => {
         <table className="w-full bg-white rounded-b-lg">
           <thead className="bg-gray-50 text-xs text-[var(--color-text-secondary)]">
             <tr>
-              {draggable && <th className="py-2 px-2 w-8" />}
-              <th className="py-2 px-3 text-left font-normal" style={{ width: '24%' }}>
+              {draggable && <th className="py-2 px-1 w-6" />}
+              <th className="py-2 px-3 text-left font-normal" style={{ width: '22%' }}>
                 字段名称
               </th>
-              <th className="py-2 px-3 text-left font-normal" style={{ width: '10%' }}>
+              <th className="py-2 px-3 text-left font-normal" style={{ width: '8%' }}>
                 类型
               </th>
-              <th className="py-2 px-3 text-center font-normal" style={{ width: '12%' }}>
-                入职表显示
+              <th className="py-2 px-3 text-center font-normal" style={{ width: '13%' }}>
+                入职表
               </th>
               <th className="py-2 px-3 text-center font-normal" style={{ width: '10%' }}>
                 必填
               </th>
-              <th className="py-2 px-3 text-center font-normal" style={{ width: '12%' }}>
+              <th className="py-2 px-3 text-center font-normal" style={{ width: '13%' }}>
                 个人可见
               </th>
-              <th className="py-2 px-3 text-left font-normal" style={{ width: '14%' }}>
+              <th className="py-2 px-3 text-left font-normal" style={{ width: '18%' }}>
                 操作
               </th>
             </tr>
