@@ -83,8 +83,10 @@
 | **v3.3 拖拽** | @dnd-kit/core + sortable + utilities 双层嵌套；每个分组独立「顺序调整」（互斥）；进入拖动模式显示 ⋮⋮ 手把 + [取消][保存] header 内联按钮 | 钉钉式拖动 + 分组编辑（重命名/删除）+ 字段删除 |
 | **v3.3.4 分组编辑走弹窗** | 移除双击重命名；新增 [✏️ 编辑分组] 按钮 + EditGroupModal 弹窗；预置分组 disabled | UI 一致性 |
 | **v3.3.5 UI 文案** | 顶部 2 行提示（系统字段不允许删除/停用；系统内置菜单分组不允许编辑）；操作栏删除冗余「核心字段不可停用」文字 | 业务约束显式 |
+| **v3.6 各分组新增字段入口** | 页面标题 `员工档案字段设置` → `人员档案配置`；每个分组 header 加 `[＋ 新增字段]` 按钮（钉钉原设计）；`useFieldLibraryPage.openNewFieldInGroup(groupId)` 创建 stub 时锁定 `groupId`；FieldEditModal 加 `lockGroupId` prop 让分组 Select disabled | 一键在指定分组下加字段，分组不可改 |
+| **v3.7 字段管理规则升级** | ① `FieldLibrary` 新增 `isCustom?: boolean`（true=用户新增可删；false=预置仅可停用）<br>② 字段名称旁加紫色「自定义」标签（仅 `isCustom=true`）<br>③ 字段行操作栏新增「删除」按钮（仅 `isCustom=true && !isActive`）<br>④ 「系统信息」分组（`code='system_info'`）隐藏「新增字段」按钮<br>⑤ FieldEditModal 删除弹窗内「删除字段」按钮 + 「v3.6 锁定」UI 备注 + 移除 `onDelete` prop | 区分预置/自定义字段；删除仅对自定义字段已停用后开放 |
 
-#### 5. 多次 bug 修复（5 个 fix commit）
+#### 5. 多次 bug 修复（5 + 1 个 fix commit）
 
 | Fix | 问题 | 修复 |
 |-----|------|------|
@@ -93,6 +95,7 @@
 | v3.3.2 | 字段名称/类型列没左对齐 | td 加 text-left |
 | v3.3.3 | 拖拽手把列常驻占位 | th/td 完全条件渲染 `{draggable && <th/>}` |
 | v3.3.4 | 缺失 `useState` import 致整页 ReferenceError 空白 | 还原 `import { useState }` |
+| **v3.7.1** | 新建字段后未显示「自定义」标签且无删除按钮 | ① `FieldEditModal.handleSubmit` finalData 补 `isCustom: field?.isCustom ?? true`<br>② `fieldApi.list/listByGroup` 通过 `PRESET_FIELD_CODES` 集合给历史数据自动补回 `isCustom`（code 在预设列表里→false，否则→true）|
 
 #### 6. 菜单调整
 
