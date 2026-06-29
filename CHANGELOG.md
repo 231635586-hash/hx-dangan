@@ -28,12 +28,89 @@
 | **报工管理** | 报工记录 | /report-work | 已开发 |
 |  | 报工审批 | /report-work/approve | 已开发 |
 | **系统管理** | 权限配置 | /settings/permission | 建设中 |
+|  | 人员档案配置 | /settings/fields | ✅ 已开发（v1.0.8） |
+|  | 字段授权 | /settings/fields/permission | 建设中（M4 待开发） |
 
 ---
 
 ## 版本记录
 
-### v1.0.7 - 编制导入五步向导 + 审批时间线 + UI 字段对齐（本期）
+### v1.0.8 - 人员档案可配置模块（M1 + M2 + M3 完成）
+
+**日期**: 2026-06-29
+
+**更新内容**：
+
+#### 1. M1 数据底座（含 PRD 决策对齐）
+
+新建 8 个文件 / 1,751 行：
+- `types/field.ts`：FieldLibrary / FieldPermission / FieldType / RoleKey
+- `types/onboarding.ts`：OnboardingSubmission / GenerateLinkRequest
+- `constants/presets.ts`：10 预置分组 + 5 核心字段定义 + 25 非核心字段定义
+- `services/mockData.ts`：30 字段 + 150 权限（5 角色 × 30 字段）+ 5 入职登记 mock
+- `services/fieldApi.ts`：字段 CRUD + 排序 + 按角色过滤
+- `services/groupApi.ts`：分组 CRUD + reorder + 预置保护
+- `services/permissionApi.ts`：角色 × 字段 权限 upsert
+- `services/onboardingApi.ts`：token 生成 + 同 code 自动映射到 person 表
+
+#### 2. M2 核心引擎（FieldRenderer + 7 Widgets + 4 引擎）
+
+新建 17 个文件 / ~2,200 行：
+- `engine/FieldRegistry.tsx`：字段类型注册表
+- `engine/FieldRenderer.tsx`：核心调度器（权限过滤 → 校验 → 渲染）
+- `engine/widgets/`：7 种字段小组件（Text / Textarea / Select / Date / Number / File / Computed）
+- `engine/utils/`：validate（7 类校验）/ maskField（3 档打码）
+- `engine/hooks/`：usePermissionFilter / useValidator / useFormState
+
+#### 3. M3 字段库页面（钉钉式布局 + 拖拽 + 弹窗）
+
+**3.1 M3 主功能（v3 commit）**：新建 10 文件 / 1,519 行
+- `pages/FieldLibraryPage.tsx`：主入口
+- `pages/hooks/useFieldLibraryPage.ts`：状态管理 + 拖拽状态 + 互斥模式
+- `pages/components/`：ScenarioCards / FieldGroupTable / FieldTableRow / InlineSwitch / FieldEditModal / NewGroupModal / RightNav
+
+**3.2 顶部操作栏**：场景卡 + 操作按钮（顺序调整、+ 分组、字段授权）
+
+**3.3 字段行表格**：行内三开关（入职表显示 / 必填 / 个人可见）+ label 双击编辑 + 停用/启用按钮 + 编辑按钮
+
+#### 4. v3/v3.1/v3.2/v3.3/v3.3.4/v3.3.5 UI 多次优化（共 ~10 个微调提交）
+
+| 版本 | 改动 | 影响 |
+|------|------|------|
+| **v3 UX** | 操作栏按钮颜色（编辑/启用蓝、停用红）+ 停用前 ConfirmModal + 停用后编辑置灰 | 体验一致性 |
+| **v3.1 选项编辑器** | 字段编辑弹窗内选项从源码 textarea 改为行内表格 UI（每行 value/label/删除 + 新增按钮）| 消除源码展示 |
+| **v3.2 弹窗简化** | 取消选项级联动（v3.1 的 details 折叠面板删除）+ 字段 code 不用显示（自动用 label 转拼音生成）+ 选项 value 自动=label（用户只填中文）| 减少 ~50% 填写字段 |
+| **v3.3 拖拽** | @dnd-kit/core + sortable + utilities 双层嵌套；每个分组独立「顺序调整」（互斥）；进入拖动模式显示 ⋮⋮ 手把 + [取消][保存] header 内联按钮 | 钉钉式拖动 + 分组编辑（重命名/删除）+ 字段删除 |
+| **v3.3.4 分组编辑走弹窗** | 移除双击重命名；新增 [✏️ 编辑分组] 按钮 + EditGroupModal 弹窗；预置分组 disabled | UI 一致性 |
+| **v3.3.5 UI 文案** | 顶部 2 行提示（系统字段不允许删除/停用；系统内置菜单分组不允许编辑）；操作栏删除冗余「核心字段不可停用」文字 | 业务约束显式 |
+
+#### 5. 多次 bug 修复（5 个 fix commit）
+
+| Fix | 问题 | 修复 |
+|-----|------|------|
+| v3.3.0 | 顺序调整时字段表重复渲染（FieldGroupTable 内嵌 + 外层 SortableFieldList 重复）| 删除内嵌 FieldGroupTable |
+| v3.3.1 | 操作列「核心字段不可停用」文字竖排 | 列宽 14% → 18% + minWidth 160 + whitespace-nowrap |
+| v3.3.2 | 字段名称/类型列没左对齐 | td 加 text-left |
+| v3.3.3 | 拖拽手把列常驻占位 | th/td 完全条件渲染 `{draggable && <th/>}` |
+| v3.3.4 | 缺失 `useState` import 致整页 ReferenceError 空白 | 还原 `import { useState }` |
+
+#### 6. 菜单调整
+
+- **系统管理**新增子菜单「人员档案配置」 `/settings/fields`
+- 路由挂载：「字段授权」 `/settings/fields/permission` 占位（M4 待开发）
+
+#### 7. PRD/PRD 开发文档同步
+
+- PRD 决策④ 取消选项级联动（v3.2）
+- 字段库表格操作流程：行内三开关 + label 编辑 + 编辑/停用/启用按钮
+- 字段类型简化为 7 种（text/textarea/select/date/number/file/computed）
+- 选项 value 自动 = label
+- 字段 code 由 label 转拼音自动生成
+- 开发计划文档 M1+M2+M3 已完成
+
+---
+
+### v1.0.7 - 编制导入五步向导 + 审批时间线 + UI 字段对齐
 
 **日期**: 2026-06-25
 
