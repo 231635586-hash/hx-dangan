@@ -76,7 +76,7 @@ export const FieldRowCells: React.FC<FieldRowCellsProps> = ({
   return (
     <>
       {/* 字段名称 */}
-      <td className="py-2.5 px-3 text-sm" style={{ width: '22%' }}>
+      <td className="py-2.5 px-3 text-sm text-left" style={{ width: '22%' }}>
         {editingLabel ? (
           <input
             ref={inputRef}
@@ -105,7 +105,7 @@ export const FieldRowCells: React.FC<FieldRowCellsProps> = ({
       </td>
 
       {/* 类型 */}
-      <td className="py-2.5 px-3 text-sm" style={{ width: '8%' }}>
+      <td className="py-2.5 px-3 text-sm text-left" style={{ width: '8%' }}>
         {field.isSystem ? (
           <span className="inline-flex items-center px-1.5 py-0.5 text-[10px] font-medium rounded bg-blue-50 text-blue-600 border border-blue-200">
             系统
@@ -146,7 +146,7 @@ export const FieldRowCells: React.FC<FieldRowCellsProps> = ({
       </td>
 
       {/* 操作 */}
-      <td className="py-2.5 px-3 text-sm whitespace-nowrap" style={{ width: '18%', minWidth: 120 }}>
+      <td className="py-2.5 px-3 text-sm text-left whitespace-nowrap" style={{ width: '18%', minWidth: 160 }}>
         <div className="flex items-center gap-2 flex-nowrap">
           <button
             type="button"
@@ -162,11 +162,8 @@ export const FieldRowCells: React.FC<FieldRowCellsProps> = ({
             编辑
           </button>
           {field.isSystem ? (
-            <span
-              className="inline-flex items-center px-1.5 py-0.5 text-[10px] font-medium rounded bg-gray-100 text-gray-600 border border-gray-200 whitespace-nowrap"
-              title="核心字段不可停用"
-            >
-              🔒 系统
+            <span className="text-xs text-[var(--color-text-disabled)] whitespace-nowrap">
+              核心字段不可停用
             </span>
           ) : showField ? (
             <button
