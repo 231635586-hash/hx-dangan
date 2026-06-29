@@ -66,14 +66,18 @@ const menuItems: MenuItem[] = [
     key: 'settings',
     label: '系统管理',
     icon: SettingsIcon,
-    path: '/settings/permission',
+    children: [
+      { key: 'field-library', label: '人员档案配置', path: '/settings/fields' },
+      { key: 'field-permission', label: '字段授权', path: '/settings/fields/permission' },
+      { key: 'permission', label: '权限配置', path: '/settings/permission' },
+    ],
   },
 ];
 
 export function AppSider({ collapsed, onCollapsedChange }: AppSiderProps) {
   const location = useLocation();
   // 默认全部展开
-  const [expandedKeys, setExpandedKeys] = useState<string[]>(['organization', 'employee', 'report-work']);
+  const [expandedKeys, setExpandedKeys] = useState<string[]>(['organization', 'employee', 'report-work', 'settings']);
 
   const isActive = (path: string) => {
     return location.pathname === path;
