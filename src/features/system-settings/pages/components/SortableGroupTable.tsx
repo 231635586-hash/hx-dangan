@@ -5,7 +5,7 @@
  * 由 FieldLibraryPage 在外层 DndContext + SortableContext 中调用
  */
 
-import React, { useState } from 'react';
+import React from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { Check, X, GripVertical, Edit2, Trash2 } from 'lucide-react';
@@ -40,8 +40,8 @@ export interface SortableGroupTableProps {
   onSaveOrder: () => Promise<void>;
   /** 取消/撤销顺序修改（回到原顺序） */
   onCancelOrder: () => void;
-  /** 分组重命名（双击 header / hover ✏️ icon） */
-  onRenameGroup: (newLabel: string) => Promise<void>;
+  /** 打开「编辑分组」弹窗 */
+  onOpenEditGroup: () => void;
   /** 删除分组 */
   onDeleteGroup: () => Promise<void>;
   /** 是否有字段被修改顺序（用于显示「已调 N 项」）*/
@@ -65,15 +65,13 @@ export const SortableGroupTable: React.FC<SortableGroupTableProps> = (props) => 
     onExitDrag,
     onSaveOrder,
     onCancelOrder,
-    onRenameGroup,
+    onOpenEditGroup,
     onDeleteGroup,
     dirtyFieldCount,
   } = props;
 
   const sortable = useSortable({ id: group.id });
   const { addToast } = useToast();
-  const [editingLabel, setEditingLabel] = useState(false);
-  const [labelDraft, setLabelDraft] = useState(group.label);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   const style = {
@@ -83,22 +81,7 @@ export const SortableGroupTable: React.FC<SortableGroupTableProps> = (props) => 
   };
 
   const canDelete = !group.isPreset && fields.length === 0;
-
-  const commitRename = async () => {
-    setEditingLabel(false);
-    const trimmed = labelDraft.trim();
-    if (!trimmed || trimmed === group.label) {
-      setLabelDraft(group.label);
-      return;
-    }
-    try {
-      await onRenameGroup(trimmed);
-      addToast(`分组已重命名为「${trimmed}」`, 'success');
-    } catch (err) {
-      setLabelDraft(group.label);
-      addToast(err instanceof Error ? err.message : '重命名失败', 'error');
-    }
-  };
+  const canEditName = !group.isPreset;
 
   const triggerSave = async () => {
     try {
@@ -149,49 +132,9 @@ export const SortableGroupTable: React.FC<SortableGroupTableProps> = (props) => 
             <GripVertical className="w-4 h-4" />
           </span>
 
-          {editingLabel ? (
-            <input
-              type="text"
-              autoFocus
-              value={labelDraft}
-              onChange={(e) => setLabelDraft(e.target.value)}
-              onBlur={commitRename}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') commitRename();
-                if (e.key === 'Escape') {
-                  setLabelDraft(group.label);
-                  setEditingLabel(false);
-                }
-              }}
-              onClick={(e) => e.stopPropagation()}
-              className="text-sm font-medium px-1 border border-blue-500 rounded outline-none"
-              maxLength={30}
-            />
-          ) : (
-            <h3
-              className="text-sm font-medium text-[var(--color-text-primary)] group/label"
-              onDoubleClick={(e) => {
-                e.stopPropagation();
-                setEditingLabel(true);
-              }}
-              title="双击重命名"
-            >
-              {group.label}
-              {!group.isPreset && (
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setEditingLabel(true);
-                  }}
-                  className="ml-1.5 inline-flex p-0.5 text-[var(--color-text-disabled)] hover:text-blue-500 opacity-0 group-hover/label:opacity-100 transition-opacity"
-                  title="编辑分组名"
-                >
-                  <Edit2 className="w-3 h-3" />
-                </button>
-              )}
-            </h3>
-          )}
+          <h3 className="text-sm font-medium text-[var(--color-text-primary)]">
+            {group.label}
+          </h3>
 
           <span className="ml-2 text-xs text-[var(--color-text-secondary)]">
             {fields.length} 个字段
@@ -253,6 +196,21 @@ export const SortableGroupTable: React.FC<SortableGroupTableProps> = (props) => 
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 )}
+                {/* v3.3.4: [✏️ 编辑分组] 按钮（替换原双击重命名） */}
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={onOpenEditGroup}
+                  disabled={!canEditName}
+                  title={
+                    canEditName
+                      ? '重命名分组'
+                      : '预置分组不可修改'
+                  }
+                >
+                  <Edit2 className="w-3 h-3 mr-1" />
+                  编辑分组
+                </Button>
                 <Button
                   variant="secondary"
                   size="sm"

@@ -49,6 +49,7 @@ import { SortableFieldList } from './components/SortableFieldList';
 import { RightNav } from './components/RightNav';
 import { FieldEditModal } from './components/FieldEditModal';
 import { NewGroupModal } from './components/NewGroupModal';
+import { EditGroupModal } from './components/EditGroupModal';
 import styles from './FieldLibraryPage.module.css';
 
 export const FieldLibraryPage: React.FC = () => {
@@ -66,6 +67,7 @@ export const FieldLibraryPage: React.FC = () => {
     editModalOpen,
     newGroupModalOpen,
     pendingDeactivate,
+    editingGroup,
     draggingGroupId,
     dirtyFieldCount,
     setNewGroupModalOpen,
@@ -88,8 +90,11 @@ export const FieldLibraryPage: React.FC = () => {
     onSortEndGroup,
     saveOrder,
     cancelOrder,
-    // v3.3 分组编辑
+    // v3.3 分组编辑（v3.3.4 新版走弹窗）
     renameGroup,
+    openEditGroup,
+    closeEditGroup,
+    saveEditGroup,
     deleteGroup,
     deleteField,
   } = useFieldLibraryPage();
@@ -244,7 +249,16 @@ export const FieldLibraryPage: React.FC = () => {
                           )
                         }
                         onCancelOrder={cancelOrder}
-                        onRenameGroup={(label) => renameGroup(group.id, label)}
+                        onOpenEditGroup={() => {
+                          try {
+                            openEditGroup(group.id);
+                          } catch (err) {
+                            showToast(
+                              err instanceof Error ? err.message : '无法编辑',
+                              'error'
+                            );
+                          }
+                        }}
                         onDeleteGroup={() =>
                           deleteGroup(group.id).catch((err) =>
                             showToast(
@@ -333,6 +347,21 @@ export const FieldLibraryPage: React.FC = () => {
             const newGroup = await createNewGroup(label);
             showToast(`分组「${label}」创建成功`, 'success');
             return newGroup;
+          }}
+        />
+
+        {/* 弹窗：编辑分组（v3.3.4） */}
+        <EditGroupModal
+          open={!!editingGroup}
+          group={editingGroup}
+          onClose={() => {
+            closeEditGroup();
+            // 如果改名成功,刷新数据
+            loadData().catch(() => {});
+          }}
+          onSubmit={async (label) => {
+            await saveEditGroup(label);
+            showToast(`分组已重命名为「${label}」`, 'success');
           }}
         />
 

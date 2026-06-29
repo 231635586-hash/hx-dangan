@@ -42,6 +42,9 @@ export const useFieldLibraryPage = () => {
   // 停用确认弹窗状态
   const [pendingDeactivate, setPendingDeactivate] = useState<FieldLibrary | null>(null);
 
+  // 编辑分组弹窗状态（v3.3.4）
+  const [editingGroup, setEditingGroup] = useState<FieldGroup | null>(null);
+
   // ===== v3.3 拖拽状态 =====
   /** 当前正在「顺序调整」的分组 ID（互斥：只能 0 或 1 个组处于此状态） */
   const [draggingGroupId, setDraggingGroupId] = useState<string | null>(null);
@@ -417,7 +420,7 @@ export const useFieldLibraryPage = () => {
     exitDrag();
   }, [exitDrag]);
 
-  // ===== v3.3 分组编辑 =====
+  // ===== v3.3 分组编辑（v3.3.4 改为弹窗触发） =====
 
   /**
    * 重命名分组
@@ -430,6 +433,33 @@ export const useFieldLibraryPage = () => {
     }
     throw new Error(res.message ?? '重命名失败');
   }, []);
+
+  /**
+   * 打开编辑分组弹窗（v3.3.4 新版：触发 EditGroupModal）
+   */
+  const openEditGroup = useCallback((groupId: string) => {
+    const group = groups.find((g) => g.id === groupId);
+    if (!group) return;
+    if (group.isPreset) {
+      // 预置分组不允许修改（防御性检查）
+      throw new Error('预置分组不可修改');
+    }
+    setEditingGroup(group);
+  }, [groups]);
+
+  /** 关闭编辑分组弹窗 */
+  const closeEditGroup = useCallback(() => {
+    setEditingGroup(null);
+  }, []);
+
+  /** 保存重命名 */
+  const saveEditGroup = useCallback(
+    async (newLabel: string) => {
+      if (!editingGroup) return;
+      await renameGroup(editingGroup.id, newLabel);
+    },
+    [editingGroup, renameGroup]
+  );
 
   /**
    * 删除分组（仅非预置 + 字段为 0 时允许）
@@ -485,6 +515,7 @@ export const useFieldLibraryPage = () => {
     newGroupModalOpen,
     sortMode,
     pendingDeactivate,
+    editingGroup,
     draggingGroupId,
     draftFieldOrder,
     draftGroupOrder,
@@ -513,6 +544,9 @@ export const useFieldLibraryPage = () => {
     cancelOrder,
     // v3.3 分组编辑
     renameGroup,
+    openEditGroup,
+    closeEditGroup,
+    saveEditGroup,
     deleteGroup,
     // v3.3 字段删除
     deleteField,
