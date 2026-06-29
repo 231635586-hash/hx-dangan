@@ -67,6 +67,7 @@ export const FieldLibraryPage: React.FC = () => {
     editModalOpen,
     newGroupModalOpen,
     pendingDeactivate,
+    pendingDelete,
     editingGroup,
     draggingGroupId,
     dirtyFieldCount,
@@ -79,6 +80,9 @@ export const FieldLibraryPage: React.FC = () => {
     requestDeactivate,
     cancelDeactivate,
     confirmDeactivate,
+    requestDelete,
+    cancelDelete,
+    confirmDelete,
     toggleGroupCollapse,
     createNewGroup,
     saveField,
@@ -305,6 +309,16 @@ export const FieldLibraryPage: React.FC = () => {
                               );
                             }
                           }}
+                          onRequestDelete={(f) => {
+                            try {
+                              requestDelete(f);
+                            } catch (err) {
+                              showToast(
+                                err instanceof Error ? err.message : '无法删除',
+                                'error'
+                              );
+                            }
+                          }}
                           onSortEnd={(newOrder) => onSortEndField(group.id, newOrder)}
                         />
                       )}
@@ -339,17 +353,6 @@ export const FieldLibraryPage: React.FC = () => {
           allFields={fields}
           lockGroupId={lockGroupId}
           onClose={closeFieldEditor}
-          onDelete={async () => {
-            if (!editingField) return;
-            try {
-              await deleteField(editingField.id);
-              showToast(`字段「${editingField.label}」已删除`, 'success');
-              closeFieldEditor();
-            } catch (err) {
-              showToast(err instanceof Error ? err.message : '删除失败', 'error');
-              throw err;
-            }
-          }}
           onSubmit={async (data) => {
             await saveField(data);
             showToast(editingField ? '字段更新成功' : '字段创建成功', 'success');
@@ -403,6 +406,33 @@ export const FieldLibraryPage: React.FC = () => {
           onConfirm={async () => {
             await confirmDeactivate();
             showToast('字段已停用', 'success');
+          }}
+        />
+
+        {/* 弹窗：物理删除确认（v3.7 新增）*/}
+        <ConfirmModal
+          open={!!pendingDelete}
+          title="删除字段"
+          description={
+            pendingDelete ? (
+              <div className="space-y-2">
+                <p>
+                  确定要删除字段 <span className="font-semibold text-[var(--color-text-primary)]">「{pendingDelete.label}」</span> 吗？
+                </p>
+                <p className="text-red-600">
+                  该操作不可恢复，已填写的历史数据中此字段的值会被清除。
+                </p>
+              </div>
+            ) : null
+          }
+          confirmText="确认删除"
+          cancelText="取消"
+          danger
+          onClose={cancelDelete}
+          onConfirm={async () => {
+            const label = pendingDelete?.label;
+            await confirmDelete();
+            showToast(`字段「${label}」已删除`, 'success');
           }}
         />
 

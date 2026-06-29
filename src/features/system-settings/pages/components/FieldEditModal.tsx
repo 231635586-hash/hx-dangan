@@ -15,13 +15,12 @@
  */
 
 import React, { useState, useEffect } from 'react';
-import { Plus, X, Trash2 } from 'lucide-react';
+import { Plus, X } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
-import { ConfirmModal } from '@/components/ui/ConfirmModal';
-import type { FieldLibrary, FieldGroup, FieldType, FieldOptionItem } from '../../../types/field';
+import type { FieldLibrary, FieldGroup, FieldType } from '../../../types/field';
 import { slugifyLabel, ensureUniqueCode } from '../../utils/slugify';
 
 export interface FieldEditModalProps {
@@ -31,7 +30,6 @@ export interface FieldEditModalProps {
   allFields: FieldLibrary[]; // 用于取已有 codes（新建时去重）
   onClose: () => void;
   onSubmit: (data: FieldLibrary) => Promise<unknown>;
-  onDelete?: () => Promise<void>; // 仅编辑时可选
   /** v3.6: 锁定所属分组（新增字段预填当前组时不可改） */
   lockGroupId?: string;
 }
@@ -53,7 +51,6 @@ export const FieldEditModal: React.FC<FieldEditModalProps> = ({
   allFields,
   onClose,
   onSubmit,
-  onDelete,
   lockGroupId,
 }) => {
   const isNew = !field;
@@ -66,10 +63,8 @@ export const FieldEditModal: React.FC<FieldEditModalProps> = ({
   const [optionLabels, setOptionLabels] = useState<string[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
 
   const isCore = field?.isSystem ?? false;
-  const canDelete = !!field && !isCore && !submitting && !!onDelete;
 
   // 初始化表单
   useEffect(() => {
@@ -95,20 +90,6 @@ export const FieldEditModal: React.FC<FieldEditModalProps> = ({
     }
     setError(null);
   }, [open, field, groups]);
-
-  const handleDelete = async () => {
-    if (!onDelete) return;
-    setConfirmDeleteOpen(false);
-    setSubmitting(true);
-    try {
-      await onDelete();
-      onClose();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : '删除失败');
-    } finally {
-      setSubmitting(false);
-    }
-  };
 
   const handleSubmit = async () => {
     // 校验
@@ -170,6 +151,10 @@ export const FieldEditModal: React.FC<FieldEditModalProps> = ({
         requiredInOnboarding: field?.requiredInOnboarding ?? false,
         displayInPersonalShow: field?.displayInPersonalShow ?? false,
         isSystem: isCore,
+        // v3.7 修复：保留 isCustom 标志
+        //  · 新建（openNewFieldInGroup 触发）：stub.isCustom=true → ?? true
+        //  · 编辑现有字段：保留原值（true=自定义，false/undefined=预置）
+        isCustom: field?.isCustom ?? true,
         isActive: field?.isActive ?? true,
         validators: field?.validators ?? [],
         options: parsedOptions,
@@ -195,18 +180,6 @@ export const FieldEditModal: React.FC<FieldEditModalProps> = ({
       width={520}
       footer={
         <div className="flex justify-end items-center w-full gap-2">
-          {canDelete && (
-            <Button
-              variant="ghost"
-              onClick={() => setConfirmDeleteOpen(true)}
-              disabled={submitting}
-              className="text-red-500 hover:text-red-600"
-            >
-              <Trash2 className="w-4 h-4 mr-1" />
-              删除字段
-            </Button>
-          )}
-          <span className="flex-1" />
           <Button variant="secondary" onClick={onClose} disabled={submitting}>
             取消
           </Button>
@@ -264,14 +237,7 @@ export const FieldEditModal: React.FC<FieldEditModalProps> = ({
           </div>
           {/* 所属分组 */}
           <div>
-            <label className="block text-sm font-medium mb-1">
-              所属分组
-              {lockGroupId && (
-                <span className="ml-2 text-xs text-[var(--color-text-disabled)] font-normal">
-                  （v3.6: 由该分组的「新增字段」触发，锁定）
-                </span>
-              )}
-            </label>
+            <label className="block text-sm font-medium mb-1">所属分组</label>
             <Select
               value={groupId}
               onChange={(e) => setGroupId(e.target.value)}
@@ -402,27 +368,6 @@ export const FieldEditModal: React.FC<FieldEditModalProps> = ({
           </div>
         )}
       </div>
-
-      {/* 删除字段二次确认 */}
-      <ConfirmModal
-        open={confirmDeleteOpen}
-        title="删除字段"
-        description={
-          field ? (
-            <div className="space-y-2">
-              <p>
-                确定要删除字段 <span className="font-semibold text-[var(--color-text-primary)]">「{field.label}」</span> 吗？
-              </p>
-              <p>已有数据中此字段的值会被清除（不可恢复），请确认后再操作。</p>
-            </div>
-          ) : null
-        }
-        confirmText="确认删除"
-        cancelText="取消"
-        danger
-        onClose={() => setConfirmDeleteOpen(false)}
-        onConfirm={handleDelete}
-      />
     </Modal>
   );
 };

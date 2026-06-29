@@ -25,6 +25,7 @@ export interface SortableFieldRowProps {
   onEdit: (field: FieldLibrary) => void;
   onRequestDeactivate: (field: FieldLibrary) => void;
   onToggleActive: (fieldId: string) => Promise<void> | void;
+  onRequestDelete: (field: FieldLibrary) => void;
 }
 
 export const SortableFieldRow: React.FC<SortableFieldRowProps> = (props) => {
@@ -36,6 +37,7 @@ export const SortableFieldRow: React.FC<SortableFieldRowProps> = (props) => {
     onEdit,
     onRequestDeactivate,
     onToggleActive,
+    onRequestDelete,
   } = props;
 
   const sortable = useSortable({
@@ -77,6 +79,7 @@ export const SortableFieldRow: React.FC<SortableFieldRowProps> = (props) => {
         onEdit={onEdit}
         onRequestDeactivate={onRequestDeactivate}
         onToggleActive={onToggleActive}
+        onRequestDelete={onRequestDelete}
       />
     </tr>
   );

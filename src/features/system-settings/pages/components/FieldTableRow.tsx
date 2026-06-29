@@ -22,6 +22,8 @@ export interface FieldTableRowProps {
   onRequestDeactivate: (field: FieldLibrary) => void;
   /** 点击「启用」时直接触发（无需确认） */
   onToggleActive: (fieldId: string) => Promise<void> | void;
+  /** 点击「删除」时触发（弹出二次确认，仅非核心字段） */
+  onRequestDelete: (field: FieldLibrary) => void;
 }
 
 export const FieldTableRow: React.FC<FieldTableRowProps> = ({
@@ -31,6 +33,7 @@ export const FieldTableRow: React.FC<FieldTableRowProps> = ({
   onEdit,
   onRequestDeactivate,
   onToggleActive,
+  onRequestDelete,
 }) => {
   return (
     <tr
@@ -45,6 +48,7 @@ export const FieldTableRow: React.FC<FieldTableRowProps> = ({
         onEdit={onEdit}
         onRequestDeactivate={onRequestDeactivate}
         onToggleActive={onToggleActive}
+        onRequestDelete={onRequestDelete}
       />
     </tr>
   );

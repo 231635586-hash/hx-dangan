@@ -41,6 +41,8 @@ export const useFieldLibraryPage = () => {
 
   // 停用确认弹窗状态
   const [pendingDeactivate, setPendingDeactivate] = useState<FieldLibrary | null>(null);
+  // 物理删除二次确认状态（仅非核心字段）
+  const [pendingDelete, setPendingDelete] = useState<FieldLibrary | null>(null);
 
   // 编辑分组弹窗状态（v3.3.4）
   const [editingGroup, setEditingGroup] = useState<FieldGroup | null>(null);
@@ -497,6 +499,39 @@ export const useFieldLibraryPage = () => {
     setFields((prev) => prev.filter((f) => f.id !== fieldId));
   }, []);
 
+  /**
+   * 请求物理删除（打开二次确认弹窗）
+   * 防御规则（v3.7 产品决策）：
+   *  · 预置字段（isCustom=false）一律不可删除，仅可停用
+   *  · 自定义字段必须先「停用」才能删除（防止误删活跃数据）
+   */
+  const requestDelete = useCallback((field: FieldLibrary) => {
+    if (!field.isCustom) {
+      throw new Error('预置字段不可删除，仅可停用');
+    }
+    if (field.isActive) {
+      throw new Error('请先停用字段后再删除');
+    }
+    setPendingDelete(field);
+  }, []);
+
+  /** 取消删除确认 */
+  const cancelDelete = useCallback(() => {
+    setPendingDelete(null);
+  }, []);
+
+  /** 确认删除（关闭弹窗 + 真正调用 deleteField） */
+  const confirmDelete = useCallback(async () => {
+    if (!pendingDelete) return;
+    const fieldId = pendingDelete.id;
+    setPendingDelete(null);
+    try {
+      await deleteField(fieldId);
+    } catch (err) {
+      throw err;
+    }
+  }, [pendingDelete, deleteField]);
+
   // ===== v3.6 新增字段（分组 header ＋ 新增字段 触发） =====
 
   /**
@@ -516,6 +551,8 @@ export const useFieldLibraryPage = () => {
       requiredInOnboarding: false,
       displayInPersonalShow: false,
       isSystem: false,
+      // v3.7 用户新建字段：标记为自定义（允许停用+删除）
+      isCustom: true,
       isActive: true,
       validators: [],
       options: undefined,
@@ -555,6 +592,7 @@ export const useFieldLibraryPage = () => {
     newGroupModalOpen,
     sortMode,
     pendingDeactivate,
+    pendingDelete,
     editingGroup,
     draggingGroupId,
     draftFieldOrder,
@@ -571,6 +609,9 @@ export const useFieldLibraryPage = () => {
     requestDeactivate,
     cancelDeactivate,
     confirmDeactivate,
+    requestDelete,
+    cancelDelete,
+    confirmDelete,
     toggleGroupCollapse,
     createNewGroup,
     saveField,

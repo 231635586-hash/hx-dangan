@@ -91,6 +91,7 @@ export interface FieldLibrary {
   requiredInOnboarding: boolean; // 入职表是否必填
   displayInPersonalShow: boolean; // 场景 3：员工之间相互可见
   isSystem: boolean; // 核心字段，不可改 type/code
+  isCustom?: boolean; // v3.7 用户自定义字段（true=通过「新增字段」创建的，可删除；undefined/false=预置字段，仅可停用不可删除）
   isActive: boolean; // false=停用（软删除）
   validators: Validator[]; // 校验规则数组
   options?: FieldOptions; // 选项类字段配置（含 cascade）

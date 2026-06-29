@@ -39,6 +39,7 @@ export interface SortableFieldListProps {
   onEdit: (field: FieldLibrary) => void;
   onRequestDeactivate: (field: FieldLibrary) => void;
   onToggleActive: (fieldId: string) => Promise<void> | void;
+  onRequestDelete: (field: FieldLibrary) => void;
   /** 排序结束回调（外层） */
   onSortEnd: (newOrder: string[]) => void;
 }
@@ -52,6 +53,7 @@ export const SortableFieldList: React.FC<SortableFieldListProps> = (props) => {
     onEdit,
     onRequestDeactivate,
     onToggleActive,
+    onRequestDelete,
     onSortEnd,
   } = props;
 
@@ -105,7 +107,7 @@ export const SortableFieldList: React.FC<SortableFieldListProps> = (props) => {
               <th className="py-2 px-3 text-center font-normal" style={{ width: '13%' }}>
                 个人可见
               </th>
-              <th className="py-2 px-3 text-left font-normal" style={{ width: '18%' }}>
+              <th className="py-2 px-3 text-left font-normal" style={{ width: '22%' }}>
                 操作
               </th>
             </tr>
@@ -121,6 +123,7 @@ export const SortableFieldList: React.FC<SortableFieldListProps> = (props) => {
                 onEdit={onEdit}
                 onRequestDeactivate={onRequestDeactivate}
                 onToggleActive={onToggleActive}
+                onRequestDelete={onRequestDelete}
               />
             ))}
           </tbody>

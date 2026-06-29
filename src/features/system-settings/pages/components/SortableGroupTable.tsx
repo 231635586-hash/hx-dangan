@@ -85,6 +85,8 @@ export const SortableGroupTable: React.FC<SortableGroupTableProps> = (props) => 
 
   const canDelete = !group.isPreset && fields.length === 0;
   const canEditName = !group.isPreset;
+  /** 「系统信息」分组不允许新增字段（钉钉对齐：code = 'system_info'） */
+  const isSystemInfoGroup = group.code === 'system_info';
 
   const triggerSave = async () => {
     try {
@@ -214,17 +216,20 @@ export const SortableGroupTable: React.FC<SortableGroupTableProps> = (props) => 
                   <Edit2 className="w-3 h-3 mr-1" />
                   编辑分组
                 </Button>
-                {/* v3.6: [＋ 新增字段] 按钮（钉钉原设计，header 一键加字段） */}
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={onAddField}
-                  disabled={buttonsDisabled}
-                  title="在该分组下新增一个字段"
-                >
-                  <Plus className="w-3 h-3 mr-1" />
-                  新增字段
-                </Button>
+                {/* v3.6: [＋ 新增字段] 按钮（钉钉原设计，header 一键加字段）
+                    「系统信息」分组下不允许新增字段（钉钉对齐） */}
+                {!isSystemInfoGroup && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={onAddField}
+                    disabled={buttonsDisabled}
+                    title="在该分组下新增一个字段"
+                  >
+                    <Plus className="w-3 h-3 mr-1" />
+                    新增字段
+                  </Button>
+                )}
                 <Button
                   variant="secondary"
                   size="sm"

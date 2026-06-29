@@ -25,6 +25,8 @@ export interface FieldRowCellsProps {
   onRequestDeactivate: (field: FieldLibrary) => void;
   /** 点击「启用」时直接触发（无需确认） */
   onToggleActive: (fieldId: string) => Promise<void> | void;
+  /** 点击「删除」时触发（弹出二次确认，仅非核心字段） */
+  onRequestDelete: (field: FieldLibrary) => void;
 }
 
 const typeLabels: Record<FieldType | string, string> = {
@@ -44,6 +46,7 @@ export const FieldRowCells: React.FC<FieldRowCellsProps> = ({
   onEdit,
   onRequestDeactivate,
   onToggleActive,
+  onRequestDelete,
 }) => {
   const [editingLabel, setEditingLabel] = useState(false);
   const [labelDraft, setLabelDraft] = useState(field.label);
@@ -94,12 +97,23 @@ export const FieldRowCells: React.FC<FieldRowCellsProps> = ({
             className="px-2 py-1 border rounded text-sm w-full"
           />
         ) : (
-          <span
-            onDoubleClick={() => setEditingLabel(true)}
-            className="cursor-text hover:bg-blue-50 px-1 py-0.5 rounded"
-            title="双击编辑"
-          >
-            {field.label}
+          <span className="inline-flex items-center gap-1.5">
+            <span
+              onDoubleClick={() => setEditingLabel(true)}
+              className="cursor-text hover:bg-blue-50 px-1 py-0.5 rounded"
+              title="双击编辑"
+            >
+              {field.label}
+            </span>
+            {/* 自定义字段标识（仅用户通过「新增字段」创建的字段 · v3.7） */}
+            {field.isCustom && (
+              <span
+                className="inline-flex items-center px-1.5 py-0.5 text-[10px] font-medium rounded bg-purple-50 text-purple-600 border border-purple-200 flex-shrink-0"
+                title="由「新增字段」创建的自定义字段（可停用+删除）"
+              >
+                自定义
+              </span>
+            )}
           </span>
         )}
       </td>
@@ -146,7 +160,7 @@ export const FieldRowCells: React.FC<FieldRowCellsProps> = ({
       </td>
 
       {/* 操作 */}
-      <td className="py-2.5 px-3 text-sm text-left whitespace-nowrap" style={{ width: '18%', minWidth: 160 }}>
+      <td className="py-2.5 px-3 text-sm text-left whitespace-nowrap" style={{ width: '22%', minWidth: 200 }}>
         <div className="flex items-center gap-2 flex-nowrap">
           <button
             type="button"
@@ -165,7 +179,7 @@ export const FieldRowCells: React.FC<FieldRowCellsProps> = ({
             <button
               type="button"
               onClick={() => onRequestDeactivate(field)}
-              className="text-red-500 hover:text-red-600 hover:underline cursor-pointer"
+              className="text-red-500 hover:text-red-600 hover:underline cursor-pointer flex-shrink-0"
             >
               停用
             </button>
@@ -173,9 +187,22 @@ export const FieldRowCells: React.FC<FieldRowCellsProps> = ({
             <button
               type="button"
               onClick={() => onToggleActive(field.id)}
-              className="text-blue-500 hover:text-blue-600 hover:underline cursor-pointer"
+              className="text-blue-500 hover:text-blue-600 hover:underline cursor-pointer flex-shrink-0"
             >
               启用
+            </button>
+          )}
+          {/* 删除按钮：仅自定义（isCustom）+ 已停用字段可物理删除（v3.7）
+              · 预置字段一律仅可停用，不显示删除
+              · 启用中自定义字段先走「停用」流程，停用后才能删除 */}
+          {field.isCustom && !showField && (
+            <button
+              type="button"
+              onClick={() => onRequestDelete(field)}
+              title="彻底删除该字段（含历史数据）"
+              className="text-red-500 hover:text-red-600 hover:underline cursor-pointer flex-shrink-0"
+            >
+              删除
             </button>
           )}
         </div>

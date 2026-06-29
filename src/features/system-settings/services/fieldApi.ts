@@ -8,6 +8,18 @@
 import type { ApiResponse, FieldLibrary, RoleKey } from '../types/field';
 import { SYSTEM_FIELD_CODES } from '../types/field';
 import { mockFields, generateId } from './mockData';
+import { CORE_FIELD_METAS, NON_CORE_FIELD_PRESETS } from '../constants/presets';
+
+// ============ v3.7 历史数据修复：预置字段 code 集合 ============
+
+/**
+ * 所有预置字段的 code（CORE + 非核心预置）。
+ * 用于 list() 时给历史数据补回 isCustom 标识（v3.7 之前创建的新字段丢失了标识）。
+ */
+const PRESET_FIELD_CODES = new Set<string>([
+  ...CORE_FIELD_METAS.map((m) => m.code),
+  ...NON_CORE_FIELD_PRESETS.map((m) => m.code),
+]);
 
 // ============ 模拟延迟 ============
 
@@ -22,10 +34,19 @@ let fields = [...mockFields];
 
 /**
  * 获取所有字段（按 sort_order 排序）
+ *
+ * v3.7 修复：给历史数据补回 isCustom 标识
+ *  · code 在 PRESET_FIELD_CODES 里 → 预置字段 (isCustom=false)
+ *  · code 不在预置列表里 → 用户新建字段（isCustom=true）
  */
 export const list = async (): Promise<ApiResponse<FieldLibrary[]>> => {
   await delay();
-  const data = [...fields].sort((a, b) => a.sortOrder - b.sortOrder);
+  const data = [...fields]
+    .sort((a, b) => a.sortOrder - b.sortOrder)
+    .map((f) => ({
+      ...f,
+      isCustom: f.isCustom ?? !PRESET_FIELD_CODES.has(f.code),
+    }));
   return { code: 0, data };
 };
 
@@ -38,7 +59,11 @@ export const listByGroup = async (
   await delay();
   const data = fields
     .filter((f) => f.groupId === groupId)
-    .sort((a, b) => a.sortOrder - b.sortOrder);
+    .sort((a, b) => a.sortOrder - b.sortOrder)
+    .map((f) => ({
+      ...f,
+      isCustom: f.isCustom ?? !PRESET_FIELD_CODES.has(f.code),
+    }));
   return { code: 0, data };
 };
 
