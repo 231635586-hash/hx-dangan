@@ -56,9 +56,9 @@ export const SortableFieldRow: React.FC<SortableFieldRowProps> = (props) => {
         !field.isActive ? 'opacity-50' : ''
       }`}
     >
-      {/* 拖拽手把列（仅在可拖拽时显示） */}
-      <td className="py-2.5 px-2 w-8">
-        {draggable ? (
+      {/* 拖拽手把列：仅在可拖拽时渲染（不预留占位） */}
+      {draggable && (
+        <td className="py-2.5 px-1 w-6">
           <span
             {...sortable.listeners}
             {...sortable.attributes}
@@ -67,8 +67,8 @@ export const SortableFieldRow: React.FC<SortableFieldRowProps> = (props) => {
           >
             <GripVertical className="w-4 h-4" />
           </span>
-        ) : null}
-      </td>
+        </td>
+      )}
       {/* 共用其他所有 td */}
       <FieldRowCells
         field={field}

@@ -88,6 +88,7 @@ export const SortableFieldList: React.FC<SortableFieldListProps> = (props) => {
         <table className="w-full bg-white rounded-b-lg">
           <thead className="bg-gray-50 text-xs text-[var(--color-text-secondary)]">
             <tr>
+              {/* 拖拽手把列：仅在可拖拽时渲染（不预留占位） */}
               {draggable && <th className="py-2 px-1 w-6" />}
               <th className="py-2 px-3 text-left font-normal" style={{ width: '22%' }}>
                 字段名称
