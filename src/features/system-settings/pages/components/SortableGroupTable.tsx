@@ -9,10 +9,8 @@ import React, { useState } from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { Check, X, GripVertical, Edit2, Trash2 } from 'lucide-react';
-import type { FieldGroup, FieldLibrary, FieldType } from '../../../types/field';
-import { FieldGroupTable } from './FieldGroupTable';
+import type { FieldGroup, FieldLibrary } from '../../../types/field';
 import { Button } from '@/components/ui/Button';
-import { Input } from '@/components/ui/Input';
 import { ConfirmModal } from '@/components/ui/ConfirmModal';
 import { useToast } from '@/components/ui/Toast';
 
@@ -269,27 +267,8 @@ export const SortableGroupTable: React.FC<SortableGroupTableProps> = (props) => 
           </div>
         </div>
 
-        {/* 字段表（仅未折叠时显示） */}
-        {!collapsed && (
-          <FieldGroupTable
-            group={group}
-            fields={fields}
-            collapsed={collapsed}
-            sortMode={isDraggingGroup}
-            onToggleCollapse={onToggleCollapse}
-            onToggleProperty={onToggleProperty}
-            onUpdateLabel={onUpdateLabel}
-            onEdit={onEdit}
-            onRequestDeactivate={onRequestDeactivate}
-            onToggleActive={onToggleActive}
-          />
-        )}
-
-        {collapsed && (
-          <div className="px-4 py-2 text-xs text-[var(--color-text-disabled)] border-t border-[var(--color-border)] bg-white rounded-b-lg">
-            （已折叠，共 {fields.length} 个字段）
-          </div>
-        )}
+        {/* 字段表由父级 FieldLibraryPage 渲染 SortableFieldList，
+            此处不重复渲染（修复 v3.3 双渲染 bug） */}
       </div>
 
       {/* 删除分组二次确认 */}
