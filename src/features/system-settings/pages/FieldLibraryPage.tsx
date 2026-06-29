@@ -20,6 +20,7 @@ import { useNavigate } from 'react-router-dom';
 import { Plus, Upload, Shield } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { ToastContainer, showToast } from '@/components/ui/Toast';
+import { ConfirmModal } from '@/components/ui/ConfirmModal';
 import { useFieldLibraryPage } from './hooks/useFieldLibraryPage';
 import { ScenarioCards } from './components/ScenarioCards';
 import { FieldGroupTable } from './components/FieldGroupTable';
@@ -42,6 +43,7 @@ export const FieldLibraryPage: React.FC = () => {
     editModalOpen,
     newGroupModalOpen,
     sortMode,
+    pendingDeactivate,
     setSortMode,
     setNewGroupModalOpen,
     openFieldEditor,
@@ -49,6 +51,9 @@ export const FieldLibraryPage: React.FC = () => {
     toggleFieldProperty,
     updateFieldLabel,
     toggleActive,
+    requestDeactivate,
+    cancelDeactivate,
+    confirmDeactivate,
     toggleGroupCollapse,
     createNewGroup,
     saveField,
@@ -162,6 +167,7 @@ export const FieldLibraryPage: React.FC = () => {
                     onToggleProperty={toggleFieldProperty}
                     onUpdateLabel={updateFieldLabel}
                     onEdit={(f) => openFieldEditor(f)}
+                    onRequestDeactivate={(f) => requestDeactivate(f)}
                     onToggleActive={async (id) => {
                       try {
                         await toggleActive(id);
@@ -216,6 +222,30 @@ export const FieldLibraryPage: React.FC = () => {
           const newGroup = await createNewGroup(label);
           showToast(`分组「${label}」创建成功`, 'success');
           return newGroup;
+        }}
+      />
+
+      {/* 弹窗：停用确认（V3 二次判断）*/}
+      <ConfirmModal
+        open={!!pendingDeactivate}
+        title="停用字段"
+        description={
+          pendingDeactivate ? (
+            <div className="space-y-2">
+              <p>
+                停用后该字段将不会出现在<span className="font-semibold text-[var(--color-text-primary)]">「花名册」</span>和<span className="font-semibold text-[var(--color-text-primary)]">「员工档案」</span>中。
+              </p>
+              <p>该字段已填写的内容不会删除，再次启用后正常显示。</p>
+            </div>
+          ) : null
+        }
+        confirmText="确认停用"
+        cancelText="取消"
+        danger
+        onClose={cancelDeactivate}
+        onConfirm={async () => {
+          await confirmDeactivate();
+          showToast('字段已停用', 'success');
         }}
       />
 

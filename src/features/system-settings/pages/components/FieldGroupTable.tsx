@@ -20,6 +20,9 @@ export interface FieldGroupTableProps {
   ) => Promise<void>;
   onUpdateLabel: (fieldId: string, label: string) => Promise<void>;
   onEdit: (field: FieldLibrary) => void;
+  /** 请求停用（触发二次确认弹窗） */
+  onRequestDeactivate: (field: FieldLibrary) => void;
+  /** 启用（无需确认） */
   onToggleActive: (fieldId: string) => Promise<void>;
 }
 
@@ -32,6 +35,7 @@ export const FieldGroupTable: React.FC<FieldGroupTableProps> = ({
   onToggleProperty,
   onUpdateLabel,
   onEdit,
+  onRequestDeactivate,
   onToggleActive,
 }) => {
   return (
@@ -92,6 +96,7 @@ export const FieldGroupTable: React.FC<FieldGroupTableProps> = ({
                   onToggleProperty={(prop, value) => onToggleProperty(field.id, prop, value)}
                   onUpdateLabel={(label) => onUpdateLabel(field.id, label)}
                   onEdit={() => onEdit(field)}
+                  onRequestDeactivate={() => onRequestDeactivate(field)}
                   onToggleActive={() => onToggleActive(field.id)}
                 />
               ))

@@ -20,6 +20,9 @@ export interface FieldTableRowProps {
   ) => Promise<void> | void;
   onUpdateLabel: (label: string) => Promise<void> | void;
   onEdit: () => void;
+  /** 用户点击「停用」时触发（弹出二次确认） */
+  onRequestDeactivate: () => void;
+  /** 用户点击「启用」时直接触发（无需确认） */
   onToggleActive: () => Promise<void> | void;
 }
 
@@ -38,6 +41,7 @@ export const FieldTableRow: React.FC<FieldTableRowProps> = ({
   onToggleProperty,
   onUpdateLabel,
   onEdit,
+  onRequestDeactivate,
   onToggleActive,
 }) => {
   const [editingLabel, setEditingLabel] = useState(false);
@@ -139,7 +143,13 @@ export const FieldTableRow: React.FC<FieldTableRowProps> = ({
           <button
             type="button"
             onClick={onEdit}
-            className="text-blue-500 hover:text-blue-600 hover:underline"
+            disabled={!field.isActive}
+            title={!field.isActive ? '已停用字段不可编辑，请先启用' : ''}
+            className={
+              field.isActive
+                ? 'text-blue-500 hover:text-blue-600 hover:underline cursor-pointer'
+                : 'text-gray-300 cursor-not-allowed'
+            }
           >
             编辑
           </button>
@@ -147,17 +157,21 @@ export const FieldTableRow: React.FC<FieldTableRowProps> = ({
             <span className="text-xs text-[var(--color-text-disabled)]">
               核心字段不可停用
             </span>
+          ) : field.isActive ? (
+            <button
+              type="button"
+              onClick={onRequestDeactivate}
+              className="text-red-500 hover:text-red-600 hover:underline cursor-pointer"
+            >
+              停用
+            </button>
           ) : (
             <button
               type="button"
               onClick={() => onToggleActive()}
-              className={
-                field.isActive
-                  ? 'text-red-500 hover:text-red-600 hover:underline'
-                  : 'text-blue-500 hover:text-blue-600 hover:underline'
-              }
+              className="text-blue-500 hover:text-blue-600 hover:underline cursor-pointer"
             >
-              {field.isActive ? '停用' : '启用'}
+              启用
             </button>
           )}
         </div>

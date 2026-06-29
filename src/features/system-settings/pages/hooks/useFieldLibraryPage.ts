@@ -37,6 +37,9 @@ export const useFieldLibraryPage = () => {
   const [newGroupModalOpen, setNewGroupModalOpen] = useState(false);
   const [sortMode, setSortMode] = useState(false);
 
+  // 停用确认弹窗状态
+  const [pendingDeactivate, setPendingDeactivate] = useState<FieldLibrary | null>(null);
+
   // ============ 数据加载 ============
 
   const loadData = useCallback(async () => {
@@ -129,7 +132,7 @@ export const useFieldLibraryPage = () => {
   );
 
   /**
-   * 切换启用 / 停用
+   * 切换启用 / 停用（启用：直接调用；停用：需先弹二次确认 → 见 requestDeactivate）
    */
   const toggleActive = useCallback(async (fieldId: string) => {
     const field = fields.find((f) => f.id === fieldId);
@@ -152,6 +155,38 @@ export const useFieldLibraryPage = () => {
       throw new Error(res.message ?? '操作失败');
     }
   }, [fields]);
+
+  /**
+   * 请求停用（打开二次确认弹窗）
+   */
+  const requestDeactivate = useCallback((field: FieldLibrary) => {
+    if (field.isSystem) {
+      throw new Error('核心字段不可停用');
+    }
+    setPendingDeactivate(field);
+  }, []);
+
+  /**
+   * 取消停用确认
+   */
+  const cancelDeactivate = useCallback(() => {
+    setPendingDeactivate(null);
+  }, []);
+
+  /**
+   * 确认停用（关闭弹窗 + 真正调用 toggleActive）
+   */
+  const confirmDeactivate = useCallback(async () => {
+    if (!pendingDeactivate) return;
+    const fieldId = pendingDeactivate.id;
+    setPendingDeactivate(null);
+    try {
+      await toggleActive(fieldId);
+    } catch (err) {
+      // 由调用方捕获
+      throw err;
+    }
+  }, [pendingDeactivate, toggleActive]);
 
   /**
    * 分组折叠 / 展开
@@ -249,6 +284,7 @@ export const useFieldLibraryPage = () => {
     editModalOpen,
     newGroupModalOpen,
     sortMode,
+    pendingDeactivate,
     // 操作
     setSortMode,
     setNewGroupModalOpen,
@@ -257,6 +293,9 @@ export const useFieldLibraryPage = () => {
     toggleFieldProperty,
     updateFieldLabel,
     toggleActive,
+    requestDeactivate,
+    cancelDeactivate,
+    confirmDeactivate,
     toggleGroupCollapse,
     createNewGroup,
     saveField,
