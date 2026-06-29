@@ -6,7 +6,7 @@
  */
 
 import React, { useEffect, useState } from 'react';
-import type { FieldGroup } from '../../../types/field';
+import type { FieldGroup } from '../../types/field';
 
 export interface RightNavProps {
   groups: FieldGroup[];

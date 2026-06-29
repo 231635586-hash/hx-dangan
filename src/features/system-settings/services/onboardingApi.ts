@@ -199,7 +199,7 @@ export const approveAndTransferToProfile = async (
   const newPerson: Record<string, unknown> = {
     id: generateId('person'),
     employee_no: employeeNo,
-    name: submission.fieldValues.name,
+    name: String(submission.fieldValues.name ?? ''),
     status: 'probation', // 默认试用期
     created_at: new Date().toISOString(),
     extensions_json: {},
@@ -227,7 +227,7 @@ export const approveAndTransferToProfile = async (
     ...submission,
     status: 'archived',
     approvedAt: new Date().toISOString(),
-    generatedPersonId: newPerson.id,
+    generatedPersonId: String(newPerson.id ?? ''),
   };
   submissions = [
     ...submissions.slice(0, idx),

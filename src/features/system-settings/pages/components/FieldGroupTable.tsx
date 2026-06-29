@@ -3,7 +3,7 @@
  */
 
 import React from 'react';
-import type { FieldLibrary, FieldGroup } from '../../../types/field';
+import type { FieldLibrary, FieldGroup } from '../../types/field';
 import { FieldTableRow } from './FieldTableRow';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 
@@ -11,7 +11,8 @@ export interface FieldGroupTableProps {
   group: FieldGroup;
   fields: FieldLibrary[];
   collapsed: boolean;
-  sortMode: boolean;
+  /** v3.7: 请求物理删除（仅自定义字段） */
+  onRequestDelete?: (field: FieldLibrary) => void;
   onToggleCollapse: () => void;
   onToggleProperty: (
     fieldId: string,
@@ -30,7 +31,7 @@ export const FieldGroupTable: React.FC<FieldGroupTableProps> = ({
   group,
   fields,
   collapsed,
-  sortMode,
+  onRequestDelete,
   onToggleCollapse,
   onToggleProperty,
   onUpdateLabel,
@@ -92,12 +93,12 @@ export const FieldGroupTable: React.FC<FieldGroupTableProps> = ({
                 <FieldTableRow
                   key={field.id}
                   field={field}
-                  sortMode={sortMode}
-                  onToggleProperty={(prop, value) => onToggleProperty(field.id, prop, value)}
+                  onToggleProperty={(prop, value) => onToggleProperty(field.id, prop as 'displayInProfile' | 'displayInOnboarding' | 'requiredInOnboarding' | 'displayInPersonalShow', Boolean(value))}
                   onUpdateLabel={(label) => onUpdateLabel(field.id, label)}
                   onEdit={() => onEdit(field)}
                   onRequestDeactivate={() => onRequestDeactivate(field)}
                   onToggleActive={() => onToggleActive(field.id)}
+                  onRequestDelete={(f) => onRequestDelete?.(f)}
                 />
               ))
             )}

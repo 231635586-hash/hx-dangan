@@ -6,7 +6,7 @@
  */
 
 import React from 'react';
-import type { FieldLibrary } from '../../../types/field';
+import type { FieldLibrary } from '../../types/field';
 import { FieldRowCells } from './FieldRowCells';
 
 export interface FieldTableRowProps {

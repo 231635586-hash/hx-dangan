@@ -12,6 +12,8 @@ interface ModalProps {
   footer?: React.ReactNode;
   className?: string;
   size?: 'sm' | 'md' | 'lg';
+  /** 自定义宽度（px），覆盖 size 预设 */
+  width?: number;
 }
 
 const sizeClasses = {
@@ -28,6 +30,7 @@ export const Modal = ({
   footer,
   className,
   size = 'md',
+  width,
 }: ModalProps) => {
   const overlayRef = useRef<HTMLDivElement>(null);
 
@@ -67,6 +70,7 @@ export const Modal = ({
           sizeClasses[size],
           className
         )}
+        style={width ? { maxWidth: `${width}px` } : undefined}
       >
         {/* Header */}
         {title && (

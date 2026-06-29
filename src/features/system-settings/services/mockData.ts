@@ -90,7 +90,7 @@ const buildFields = (): FieldLibrary[] => {
       id: generateId('fld'),
       code: meta.code,
       label: meta.label,
-      type: isRealNameAuth ? 'text' : meta.type,
+      type: (isRealNameAuth ? 'text' : meta.type) as FieldType,
       groupId: getGroupId(meta.groupCode),
       sortOrder: sortOrder++,
       // 默认场景显示：基本全开，除敏感字段
@@ -100,7 +100,7 @@ const buildFields = (): FieldLibrary[] => {
       displayInPersonalShow: isShowable(meta.code),
       isSystem: isRealNameAuth, // 「实名认证」算系统字段
       isActive: true,
-      validators: isRealNameAuth ? [] : getDefaultValidators(meta.type),
+      validators: isRealNameAuth ? [] : getDefaultValidators(meta.type as FieldType),
       // v3.2：选项 value 自动 = label
       options: meta.type === 'select' ? normalizeOptionsValueToLabel(getDefaultOptions(meta.code)) : undefined,
       helpText: meta.helpText,

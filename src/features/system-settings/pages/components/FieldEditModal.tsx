@@ -20,7 +20,7 @@ import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
-import type { FieldLibrary, FieldGroup, FieldType } from '../../../types/field';
+import type { FieldLibrary, FieldGroup, FieldType } from '../../types/field';
 import { slugifyLabel, ensureUniqueCode } from '../../utils/slugify';
 
 export interface FieldEditModalProps {

@@ -10,7 +10,7 @@
 import React, { useState, useEffect } from 'react';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
-import type { FieldGroup } from '../../../types/field';
+import type { FieldGroup } from '../../types/field';
 
 export interface EditGroupModalProps {
   open: boolean;

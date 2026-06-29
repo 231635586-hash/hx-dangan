@@ -22,7 +22,7 @@ import {
   arrayMove,
   sortableKeyboardCoordinates,
 } from '@dnd-kit/sortable';
-import type { FieldLibrary } from '../../../types/field';
+import type { FieldLibrary } from '../../types/field';
 import { SortableFieldRow } from './SortableFieldRow';
 
 export interface SortableFieldListProps {

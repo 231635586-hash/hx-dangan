@@ -9,7 +9,7 @@
  */
 
 import React, { useEffect, useRef, useState } from 'react';
-import type { FieldLibrary, FieldType } from '../../../types/field';
+import type { FieldLibrary, FieldType } from '../../types/field';
 import { InlineSwitch } from './InlineSwitch';
 
 export interface FieldRowCellsProps {

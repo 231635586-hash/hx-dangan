@@ -9,7 +9,7 @@ import React, { useState } from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { Check, X, GripVertical, Edit2, Trash2, Plus } from 'lucide-react';
-import type { FieldGroup, FieldLibrary } from '../../../types/field';
+import type { FieldGroup, FieldLibrary } from '../../types/field';
 import { Button } from '@/components/ui/Button';
 import { ConfirmModal } from '@/components/ui/ConfirmModal';
 import { useToast } from '@/components/ui/Toast';

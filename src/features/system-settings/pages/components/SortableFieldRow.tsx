@@ -9,7 +9,7 @@ import React from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { GripVertical } from 'lucide-react';
-import type { FieldLibrary } from '../../../types/field';
+import type { FieldLibrary } from '../../types/field';
 import { FieldRowCells } from './FieldRowCells';
 
 export interface SortableFieldRowProps {
