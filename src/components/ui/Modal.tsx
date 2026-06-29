@@ -8,6 +8,8 @@ interface ModalProps {
   title?: string;
   onClose: () => void;
   children: React.ReactNode;
+  /** 底部按钮区（取消/保存 等） */
+  footer?: React.ReactNode;
   className?: string;
   size?: 'sm' | 'md' | 'lg';
 }
@@ -18,7 +20,15 @@ const sizeClasses = {
   lg: 'max-w-2xl',
 };
 
-export const Modal = ({ open, title, onClose, children, className, size = 'md' }: ModalProps) => {
+export const Modal = ({
+  open,
+  title,
+  onClose,
+  children,
+  footer,
+  className,
+  size = 'md',
+}: ModalProps) => {
   const overlayRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -75,6 +85,13 @@ export const Modal = ({ open, title, onClose, children, className, size = 'md' }
 
         {/* Content */}
         <div className="px-5 py-4">{children}</div>
+
+        {/* Footer */}
+        {footer && (
+          <div className="flex justify-end items-center gap-2 px-5 py-4 border-t border-[var(--color-border)] bg-[var(--color-surface-bg)] rounded-b-[var(--radius-lg)]">
+            {footer}
+          </div>
+        )}
       </div>
     </div>
   );

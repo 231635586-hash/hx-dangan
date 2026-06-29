@@ -17,6 +17,7 @@ import {
   DepartmentArchivePage,
   RankPage,
 } from '@/features/organization/pages';
+import { FieldLibraryPage } from '@/features/system-settings/pages/FieldLibraryPage';
 
 function App() {
   return (
@@ -47,8 +48,10 @@ function App() {
             <Route path="/report-work/approve" element={<ApproveListPage />} />
             <Route path="/report-work/approve/:id" element={<ApproveDetailPage />} />
 
-            {/* 系统管理 */}
+            {/* 系统管理 · v1.0.8 字段库（M3）*/}
             <Route path="/settings/permission" element={<UnderConstructionPage title="权限配置" />} />
+            <Route path="/settings/fields" element={<FieldLibraryPage />} />
+            <Route path="/settings/fields/permission" element={<UnderConstructionPage title="字段授权（M4 即将上线）" />} />
           </Routes>
         </AppLayout>
         <GlobalToastContainer />
