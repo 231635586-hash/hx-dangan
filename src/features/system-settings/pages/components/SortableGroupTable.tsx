@@ -8,7 +8,7 @@
 import React, { useState } from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { Check, X, GripVertical, Edit2, Trash2 } from 'lucide-react';
+import { Check, X, GripVertical, Edit2, Trash2, Plus } from 'lucide-react';
 import type { FieldGroup, FieldLibrary } from '../../../types/field';
 import { Button } from '@/components/ui/Button';
 import { ConfirmModal } from '@/components/ui/ConfirmModal';
@@ -42,6 +42,8 @@ export interface SortableGroupTableProps {
   onCancelOrder: () => void;
   /** 打开「编辑分组」弹窗 */
   onOpenEditGroup: () => void;
+  /** v3.6: 新增字段（在该分组下创建） */
+  onAddField: () => void;
   /** 删除分组 */
   onDeleteGroup: () => Promise<void>;
   /** 是否有字段被修改顺序（用于显示「已调 N 项」）*/
@@ -66,6 +68,7 @@ export const SortableGroupTable: React.FC<SortableGroupTableProps> = (props) => 
     onSaveOrder,
     onCancelOrder,
     onOpenEditGroup,
+    onAddField,
     onDeleteGroup,
     dirtyFieldCount,
   } = props;
@@ -210,6 +213,17 @@ export const SortableGroupTable: React.FC<SortableGroupTableProps> = (props) => 
                 >
                   <Edit2 className="w-3 h-3 mr-1" />
                   编辑分组
+                </Button>
+                {/* v3.6: [＋ 新增字段] 按钮（钉钉原设计，header 一键加字段） */}
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={onAddField}
+                  disabled={buttonsDisabled}
+                  title="在该分组下新增一个字段"
+                >
+                  <Plus className="w-3 h-3 mr-1" />
+                  新增字段
                 </Button>
                 <Button
                   variant="secondary"

@@ -32,6 +32,8 @@ export interface FieldEditModalProps {
   onClose: () => void;
   onSubmit: (data: FieldLibrary) => Promise<unknown>;
   onDelete?: () => Promise<void>; // 仅编辑时可选
+  /** v3.6: 锁定所属分组（新增字段预填当前组时不可改） */
+  lockGroupId?: string;
 }
 
 const TYPE_OPTIONS: Array<{ value: FieldType; label: string }> = [
@@ -52,6 +54,7 @@ export const FieldEditModal: React.FC<FieldEditModalProps> = ({
   onClose,
   onSubmit,
   onDelete,
+  lockGroupId,
 }) => {
   const isNew = !field;
   const [label, setLabel] = useState('');
@@ -261,11 +264,19 @@ export const FieldEditModal: React.FC<FieldEditModalProps> = ({
           </div>
           {/* 所属分组 */}
           <div>
-            <label className="block text-sm font-medium mb-1">所属分组</label>
+            <label className="block text-sm font-medium mb-1">
+              所属分组
+              {lockGroupId && (
+                <span className="ml-2 text-xs text-[var(--color-text-disabled)] font-normal">
+                  （v3.6: 由该分组的「新增字段」触发，锁定）
+                </span>
+              )}
+            </label>
             <Select
               value={groupId}
               onChange={(e) => setGroupId(e.target.value)}
               options={groups.map((g) => ({ value: g.id, label: g.label }))}
+              disabled={!!lockGroupId}
               className="w-full"
             />
           </div>

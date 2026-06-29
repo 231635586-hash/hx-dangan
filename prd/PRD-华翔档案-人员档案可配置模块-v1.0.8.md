@@ -1,9 +1,8 @@
 # 华翔档案管理系统 v1.0.8 · 人员档案可配置模块 PRD（钉钉简化版）
 
-> 参考钉钉「员工档案字段设置」设计模式重构：从「两套模板+独立引擎」简化为「**单字段库 + 三场景开关**」。
 > 一个统一的字段配置页覆盖「员工档案 / 入职登记表 / 个人信息展示」三大场景，HR 系统管理员可自助配置。
 
-| 文档版本 | v1.0.8（钉钉简化版 v2） |
+| 文档版本 | v1.0.8 |
 |---------|------------------------|
 | 编写日期 | 2026-06-29 |
 | 基于 | 华翔档案管理系统 v1.0.7 PRD（增量章节）|
@@ -17,8 +16,7 @@
 | 版本 | 日期 | 变更摘要 |
 |:---:|:---:|------|
 | v1.0.8 v1 | 2026-06-29 上午 | 初始方案：双场景双模板 + 可视化配置器 + 联动引擎（28.4 人天） |
-| v1.0.8 v2 | 2026-06-29 下午 | 参考钉钉设计重构：单字段库 + 三场景开关 + 行内编辑 + 选项级联动，砍掉 4 个独立页面，工时降至 9.7 人天 |
-| **v1.0.8 v3（M3 交付后）** | **2026-06-29 晚** | **PRD 修正：v3 多次产品决策后的实际实现细节**：<br>- 决策④ 取消选项级联动<br>- 选项 value 自动 = label（用户不用填 value）<br>- 字段 code 不用显示（自动用 label 转 pinyin 生成）<br>- 字段编辑弹窗 UI：行内表格（value/label 列表 + 新增删除）<br>- 核心字段保护文案从「核心字段不可停用」改为顶部 2 行提示<br>- 字段库页新增：拖拽排序（@dnd-kit 双层 + 互斥 + 内联保存）+ 分组重命名弹窗（替换原双击）+ 字段删除 |
+| **v1.0.8 v2（钉钉简化版，当前）** | **2026-06-29 下午** | **参考钉钉设计重构：单字段库 + 三场景开关 + 行内编辑 + 选项级联动，砍掉 4 个独立页面，工时降至 9.7 人天** |
 
 ---
 
@@ -33,6 +31,7 @@
   - [5.2 字段授权（顶部入口下钻）](#52-字段授权顶部入口下钻)
   - [5.3 入职登记（公开链接 + 沿用字段库）](#53-入职登记公开链接--沿用字段库)
   - [5.4 档案页改造（读字段库驱动）](#54-档案页改造读字段库驱动)
+- [6. 数据模型（5 张核心表）](#6-数据模型5-张核心表)
 - [7. 核心引擎设计（精简版）](#7-核心引擎设计精简版)
 - [8. 字段类型清单（简化为 7 种）](#8-字段类型清单简化为-7-种)
 - [9. 字段级联动（简化为选项级联）](#9-字段级联动简化为选项级联)
@@ -75,7 +74,7 @@
 - ✅ 新建 Feature：**入职登记**（公开链接 + 沿用字段库 + 转档案）
 - ✅ 改造 Feature：现有档案页（读字段库驱动）
 - ✅ 引擎：FieldRenderer + Validator + FieldLinkage + PermissionFilter
-- ✅ 数据层适配（具体表结构与迁移方案详见技术方案文档）
+- ✅ 数据表 5 张（field_library / field_group / field_permission / onboarding_submission / person 扩展）
 
 ### 2.2 v1.0.8 不包含
 
@@ -93,7 +92,7 @@
 | ① | **场景模型** | **钉钉模式：单字段库 + 三场景可见性开关** | 一处配置覆盖 3 场景，工作量减半 |
 | ② | **分组模式** | **预置 10 分组 + 自定义新增 + 「顺序调整」轻量拖拽** | 开箱即用，学习成本低 |
 | ③ | **字段类型** | **简化 7 种**（text/textarea/select/date/number/file/computed） | 比 18 种减重 60%+ |
-| ④ | **联动范围**（v3.2 修改） | **取消**：v1.0.8 不实现字段级联动；如需联动，在 v1.0.9 独立规则引擎中实现 | UI 与引擎大幅简化 |
+| ④ | **联动范围** | **仅字段选项级联** | 取消规则引擎，存字段 options 内 |
 | ⑤ | **核心字段保护** | 5 个核心字段不可改 type/code，可改 label/必填/可见性 | 业务基本盘保护 |
 | ⑥ | **入职转档案映射** | **同 code 自动复制**（不维护独立映射表） | 覆盖 95% 场景，维护简单 |
 
@@ -132,7 +131,7 @@
 | # | 字段名 | 类型 | 必填 | 出现位置 | 备注 |
 |:-:|--------|:----:|:---:|----------|------|
 | 1 | `id` | uuid | ✓ | 列表 / 详情 | 主键 |
-| 2 | `code` | text | ✓ | 表单 | snake_case，**自动用 label 转拼音生成**（v3.2 用户不填） |
+| 2 | `code` | text | ✓ | 表单 | snake_case 唯一，创建后不可改 |
 | 3 | `label` | text | ✓ | 列表行内（内联编辑）/ 表单 | 显示名称 |
 | 4 | `type` | select | ✓ | 表单 | 7 种 enum，核心字段只读 |
 | 5 | `group_id` | select | ✓ | 表单 | 所属分组 |
@@ -144,7 +143,7 @@
 | 11 | `is_system` | boolean | ✓ | 列表（type 显示） | 核心字段不可改 type/code |
 | 12 | `is_active` | boolean | ✓ | 列表 | false = 停用（软删除）|
 | 13 | `validators` | json | × | 表单 | 正则 / 长度 / 范围 |
-| 14 | `options` | json | × | 表单 | 选项类字段（v3.2: value 与 label 相同，用户无需填 value）|
+| 14 | `options` | json | × | 表单 | 选项类字段（含级联配置）|
 | 15 | `default_value` | json | × | 表单 | 默认值 |
 | 16 | `help_text` | text | × | 列表行内 | 字段下方提示文案 |
 | 17 | `created_at` | date | — | 详情 | 创建时间 |
@@ -275,70 +274,7 @@ FieldLibraryPage
 | 8 | AC-5.1.6-08 | [新增分组] 弹输入（分组名最多 30 字），空字段分组允许存在 |
 | 9 | AC-5.1.6-09 | 顶部 [字段授权] 下钻到角色×字段权限矩阵页（5.2） |
 | 10 | AC-5.1.6-10 | 右侧快速导航点击分组名滚动到对应分组 |
-| 11 | AC-5.1.6-11 | ~~选项类字段编辑弹窗支持配置**字段级联动**~~ **（v3.2 取消）** |
-
-#### 5.1.7 v3 实际 UX 调整（与原 PRD 决策差异）
-
-> 以下为 v3 用户反馈驱动的小调整，记录实际实现与 PRD 原描述的差异。
-
-**1. 字段 code 用户不用填（v3.2 决策）**
-- 弹窗中**删除字段 code 输入框**
-- 新建字段时，后端自动用 label 转拼音（pinyin-pro）生成 code + 已有 codes 去重
-- 实时显示「`code` 将自动生成为：`minzu`」提示
-- 字段库表格中**字段名 列**不再展示 code（用户无感）
-
-**2. 选项 value 用户不用填（v3.2 决策）**
-- 弹窗中**删除选项 value 输入**，只填 label
-- 选项 value 自动 = label（如 label="群众" → value="群众"）
-- 选项编辑器改为「行内表格 UI」（每行：序号 + label 输入 + 删除按钮 + 「+ 新增选项」）
-- 校验：label 不能为空 + 不能重复（实际等同于 value 校验）
-
-**3. 字段编辑弹窗 UI 简化**
-- 移除原 §5.1.1 描述的字段 code/type/group_id 字段类型 select 与 select 控件的复杂交互
-- 实际只需填写：字段名称 + 字段类型 + 所属分组 + 帮助文案 + 默认值 + 选项（如有）
-- 无需选填 "options.cascade"，因为选项级联动已取消
-
-**4. 选项级联动取消（v3.2 决策）**
-- 原 §8「字段级联动」章节已在新版本 v3 PRD 中标注"取消"
-- 引擎 `utils/cascade.ts` + `hooks/useFieldLinkage.ts` 已删除
-- FieldEditModal 中 details 默认折叠面板已删除
-- 引擎工时减少 ~50%
-
-**5. 拖拽排序（v3.3）**
-- 引入 `@dnd-kit` 实现双层嵌套 sortable
-- 每个分组独立「顺序调整」按钮（互斥：同时仅 1 组在拖动）
-- 进入拖动模式后：
-  - 字段行出现 ⋮⋮ 拖拽手把
-  - 字段行可上下拖动（调整 sortOrder）
-  - 头部 button 替换为 [取消][保存] + 「已调整 N 项」
-  - 点击保存批量调 `fieldApi.reorderField`
-- 外层可拖动分组 header 调整分组顺序
-
-**6. 分组编辑走弹窗（v3.3.4）**
-- **移除**：双击 header 重命名（原 PRD US-003 描述）
-- **新增**：每个分组有 [✏️ 编辑分组] 按钮
-- 预置分组此按钮**置灰 + tooltip「预置分组不可修改」**
-- 点击 → `EditGroupModal` 弹窗（输入 + 取消/保存）
-
-**7. 字段删除（v3.3）**
-- FieldEditModal footer 左侧加 [删除字段] 按钮
-- 核心字段不显示该按钮
-- 点击 → `ConfirmModal` 二次确认（已有数据清除）
-
-**8. 顶部 UI 文案（v3.3.5）**
-- 删除原「提示：双击字段名可重命名...」
-- 替换为 2 行业务约束：
-  - 「提示：系统字段不允许删除和停用」
-  - 「提示：系统内置菜单分组不允许编辑」
-- 操作栏不再渲染「核心字段不可停用」文字（仅保留按钮）
-
-**9. 拖拽列占位修复（v3.3.3）**
-- 默认模式下不渲染拖拽手把列（不预留 24px 占位）
-- 进入拖动模式才出现 ⋮⋮ 列
-
-**10. 验证结论**
-- PRD 写「28.4 人天 / 8 页面」→ 钉钉简化版「9.7 人天 / 6 页面」→ v3.2 进一步简化「3.8 人天 / 实际只完成 M1+M2+M3」
-- 当前已交付 12 个提交（~30 文件 / ~5000 行），可直接 `/settings/fields` 体验
+| 11 | AC-5.1.6-11 | 选项类字段编辑弹窗支持配置**字段级联动**（选项级联，详见 §9）|
 
 ---
 
@@ -568,11 +504,118 @@ ProfilePage (改造后)
 
 ---
 
-## 6. 核心引擎设计（精简版）
+## 6. 数据模型（5 张核心表）
+
+### 6.1 字段库 `field_library`（合并「字段定义 + template_field override」）
+
+```sql
+CREATE TABLE field_library (
+  id                          UUID PRIMARY KEY,
+  code                        VARCHAR(64) NOT NULL UNIQUE,
+  label                       VARCHAR(128) NOT NULL,
+  type                        VARCHAR(16) NOT NULL,                  -- 7 种 enum
+  group_id                    UUID NOT NULL REFERENCES field_group(id),
+  sort_order                  INT NOT NULL DEFAULT 0,
+  display_in_profile          BOOLEAN NOT NULL DEFAULT TRUE,
+  display_in_onboarding       BOOLEAN NOT NULL DEFAULT FALSE,
+  required_in_onboarding      BOOLEAN NOT NULL DEFAULT FALSE,
+  display_in_personal_show    BOOLEAN NOT NULL DEFAULT FALSE,
+  is_system                   BOOLEAN NOT NULL DEFAULT FALSE,
+  is_active                   BOOLEAN NOT NULL DEFAULT TRUE,
+  validators                  JSON NOT NULL DEFAULT '[]',
+  options                     JSON NOT NULL DEFAULT '{}',
+  default_value               JSON,
+  help_text                   VARCHAR(512),
+  created_at                  TIMESTAMP NOT NULL DEFAULT NOW(),
+  updated_at                  TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX idx_field_group ON field_library(group_id, sort_order);
+CREATE INDEX idx_field_type ON field_library(type);
+CREATE INDEX idx_field_active ON field_library(is_active);
+```
+
+### 6.2 分组 `field_group`（预置 10 + 自定义）
+
+```sql
+CREATE TABLE field_group (
+  id              UUID PRIMARY KEY,
+  code            VARCHAR(64) NOT NULL UNIQUE,
+  label           VARCHAR(64) NOT NULL,
+  sort_order      INT NOT NULL DEFAULT 0,
+  is_preset       BOOLEAN NOT NULL DEFAULT FALSE,
+  collapsed       BOOLEAN NOT NULL DEFAULT FALSE,
+  icon            VARCHAR(32)
+);
+
+-- 预置数据
+INSERT INTO field_group (code, label, sort_order, is_preset, icon) VALUES
+  ('system_info',   '系统信息',  0, TRUE, 'shield'),
+  ('basic_info',    '基本信息',  1, TRUE, 'user'),
+  ('work_info',     '工作信息',  2, TRUE, 'briefcase'),
+  ('personal_info', '个人信息', 3, TRUE, 'id-card'),
+  ('education',     '学历信息', 4, TRUE, 'graduation-cap'),
+  ('bank',          '银行卡',   5, TRUE, 'credit-card'),
+  ('contract',      '合同信息', 6, TRUE, 'file-text'),
+  ('emergency',     '紧急联系', 7, TRUE, 'phone-call'),
+  ('family',        '家庭信息', 8, TRUE, 'users'),
+  ('personal_files','个人材料', 9, TRUE, 'folder');
+```
+
+### 6.3 字段权限 `field_permission`（角色 × 字段）
+
+```sql
+CREATE TABLE field_permission (
+  id              UUID PRIMARY KEY,
+  role_key        VARCHAR(64) NOT NULL,
+  field_id        UUID NOT NULL REFERENCES field_library(id),
+  visibility      VARCHAR(16) NOT NULL DEFAULT 'visible',
+  editability     VARCHAR(16) NOT NULL DEFAULT 'editable',
+  mask_type       VARCHAR(16) DEFAULT 'none',
+  updated_at      TIMESTAMP NOT NULL DEFAULT NOW(),
+  CONSTRAINT uk_perm UNIQUE (role_key, field_id)
+);
+
+CREATE INDEX idx_perm_role ON field_permission(role_key);
+```
+
+### 6.4 入职登记 `onboarding_submission`
+
+```sql
+CREATE TABLE onboarding_submission (
+  id                          UUID PRIMARY KEY,
+  token                       UUID NOT NULL UNIQUE,
+  expires_at                  TIMESTAMP NOT NULL,
+  template_snapshot_id        UUID NOT NULL,
+  field_values                JSON NOT NULL,
+  status                      VARCHAR(16) NOT NULL DEFAULT 'draft',
+  reject_reason               TEXT,
+  submitted_at                TIMESTAMP,
+  approved_at                 TIMESTAMP,
+  generated_person_id         UUID,
+  created_at                  TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX idx_onboard_status ON onboarding_submission(status);
+CREATE INDEX idx_onboard_expires ON onboarding_submission(expires_at);
+```
+
+### 6.5 人员档案扩展 `person`（改造现有表）
+
+```sql
+ALTER TABLE person ADD COLUMN extensions_json JSON;
+ALTER TABLE person ADD COLUMN last_field_version TIMESTAMP;
+```
+
+> **核心字段**（姓名/工号/身份证/手机/入职日期）保留 person 表静态列（不挪入 extensions_json），便于 SQL 索引/报表查询；其他字段全部进 extensions_json。
+
+---
+
+## 7. 核心引擎设计（精简版）
 
 > ⚠️ **相比 v1 大幅简化**：取消 FormRenderer 的「模板 JSON Schema 转换」，改为直接读字段库；取消独立 LinkageEngine，改为字段 options 内的级联配置。
 
-### 6.1 引擎架构图
+### 7.1 引擎架构图
 
 ```
 ┌────────────────────────────────────────────────────────────────┐
@@ -595,7 +638,7 @@ ProfilePage (改造后)
 └────────────────────────────────────────────────────────────────┘
 ```
 
-### 6.2 FieldRenderer 接口
+### 7.2 FieldRenderer 接口
 
 ```typescript
 interface FieldRendererProps {
@@ -608,7 +651,7 @@ interface FieldRendererProps {
 }
 ```
 
-### 6.3 FieldLinkage 接口（选项级联动）
+### 7.3 FieldLinkage 接口（选项级联动）
 
 ```typescript
 interface FieldLinkageConfig {
@@ -622,7 +665,7 @@ interface FieldLinkageConfig {
 // 例子：「政治面貌」字段，根据「是否党员」自动过滤显示选项
 ```
 
-### 6.4 引擎工时合并
+### 7.4 引擎工时合并
 
 | 引擎组件 | 工时（人天） |
 |---------|:---:|
@@ -635,9 +678,9 @@ interface FieldLinkageConfig {
 
 ---
 
-## 7. 字段类型清单（简化为 7 种）
+## 8. 字段类型清单（简化为 7 种）
 
-### 7.1 v1.0.8 简化清单
+### 8.1 v1.0.8 简化清单
 
 | # | type | 渲染组件 | 校验支持 | 选项级联动 |
 |:-:|------|----------|----------|:----------:|
@@ -649,7 +692,7 @@ interface FieldLinkageConfig {
 | 6 | `file` | 上传组件 | size / type | × |
 | 7 | `computed` | 只读展示（系统计算） | — | × |
 
-### 7.2 选项级联动配置示例（存入 field_library.options）
+### 8.2 选项级联动配置示例（存入 field_library.options）
 
 ```json
 {
@@ -678,9 +721,9 @@ interface FieldLinkageConfig {
 
 ---
 
-## 8. 字段级联动（简化为选项级联）
+## 9. 字段级联动（简化为选项级联）
 
-### 8.1 设计原则
+### 9.1 设计原则
 
 | 旧 v1 联动方案 | 新 v2 联动方案 |
 |----------------|----------------|
@@ -689,7 +732,7 @@ interface FieldLinkageConfig {
 | 动作 5 种（show/hide/require/readonly/set_default）| 仅 `visible_options` 过滤 |
 | 运行时订阅 + 多规则组合 | 字段值变化即时过滤本字段的 options |
 
-### 8.2 覆盖场景示例
+### 9.2 覆盖场景示例
 
 | 业务场景 | 旧 v1 实现 | 新 v2 实现 |
 |----------|-----------|-----------|
@@ -699,7 +742,7 @@ interface FieldLinkageConfig {
 | 选「本科学历以上」显示「学位」字段 | 联动规则：eq + show | ❌ v2 不支持 |
 | 选「外籍」时，「户籍」只显示境外选项 | 选项过滤 | ✅ v2 支持 |
 
-### 8.3 不覆盖场景（v1.0.9 规划）
+### 9.3 不覆盖场景（v1.0.9 规划）
 
 - show/hide 字段级控制（保留到独立规则引擎）
 - 链式触发（A→B→C）
@@ -708,7 +751,7 @@ interface FieldLinkageConfig {
 
 ---
 
-## 9. 消息通知模板
+## 10. 消息通知模板
 
 | 模板ID | 触发时机 | 接收人 | 渠道 | 文案模板 |
 |--------|----------|--------|------|----------|
@@ -722,7 +765,7 @@ interface FieldLinkageConfig {
 
 ---
 
-## 10. 非功能需求
+## 11. 非功能需求
 
 | 维度 | 要求 |
 |------|------|
@@ -735,7 +778,7 @@ interface FieldLinkageConfig {
 
 ---
 
-## 11. 风险与依赖
+## 12. 风险与依赖
 
 | 风险项 | 影响 | 缓解 |
 |--------|------|------|
@@ -748,14 +791,14 @@ interface FieldLinkageConfig {
 
 ---
 
-## 12. 工时统计与里程碑
+## 13. 工时统计与里程碑
 
-### 12.1 工时分布（钉钉简化版）
+### 13.1 工时分布（钉钉简化版）
 
 | 模块 | 工时（人天） | 占比 |
 |------|:---:|:---:|
 | **数据层** | | |
-| └ 数据层 + 服务层 + Mock 数据 | 1.0 | 9.5% |
+| └ 数据模型 + 服务层 + Mock 数据 | 1.0 | 9.5% |
 | **核心引擎** | | |
 | └ FieldRenderer + Validator + FieldLinkage + PermissionFilter | 2.5 | 23.8% |
 | **字段库页** | | |
@@ -770,7 +813,7 @@ interface FieldLinkageConfig {
 | └ 测试 + CHANGELOG + Vercel + GitHub | 1.0 | 9.5% |
 | **合计** | **9.7 人天** | **~100%** |
 
-### 12.2 里程碑
+### 13.2 里程碑
 
 | 里程碑 | 内容 | 累计工时 |
 |--------|------|:---:|
@@ -782,11 +825,11 @@ interface FieldLinkageConfig {
 | **M6 入职登记** | 公开链接 + 提交 + 同 code 转档案 | 9.7 |
 | **M7 测试与部署** | 集成测试 + CHANGELOG + Vercel + GitHub | 10.7 |
 
-### 12.3 v1 vs v2 工作量对比
+### 13.3 v1 vs v2 工作量对比
 
 | 模块 | v1（双场景模板引擎）| v2（钉钉简化版）| 节省 |
 |------|:---:|:---:|:---:|
-| 数据层 | 2.5 | 1.0 | -60% |
+| 数据模型 | 2.5 | 1.0 | -60% |
 | 核心引擎 | 5.5 | 2.5 | -55% |
 | 系统设置 5 个页面 | 13.3 | 3.4（仅字段库 + 授权）| -74% |
 | 入职登记 | 3.0 | 1.6 | -47% |

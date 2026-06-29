@@ -97,6 +97,9 @@ export const FieldLibraryPage: React.FC = () => {
     saveEditGroup,
     deleteGroup,
     deleteField,
+    // v3.6 新增字段（分组锁定）
+    openNewFieldInGroup,
+    lockGroupId,
   } = useFieldLibraryPage();
 
   // 字段数（按 groupId）— 使用原始顺序保证 RightNav 高亮正确
@@ -153,7 +156,7 @@ export const FieldLibraryPage: React.FC = () => {
         <div className="px-6 py-4 bg-white border-b border-[var(--color-border)] flex items-center justify-between">
           <div>
             <h1 className="text-xl font-medium text-[var(--color-text-primary)]">
-              员工档案字段设置
+              人员档案配置
             </h1>
             <p className="text-xs text-[var(--color-text-secondary)] mt-1">
               以下字段设置用于「员工档案」「入职登记表」「个人信息展示」等场景
@@ -262,6 +265,16 @@ export const FieldLibraryPage: React.FC = () => {
                             );
                           }
                         }}
+                        onAddField={() => {
+                          try {
+                            openNewFieldInGroup(group.id);
+                          } catch (err) {
+                            showToast(
+                              err instanceof Error ? err.message : '无法新增',
+                              'error'
+                            );
+                          }
+                        }}
                         onDeleteGroup={() =>
                           deleteGroup(group.id).catch((err) =>
                             showToast(
@@ -324,6 +337,7 @@ export const FieldLibraryPage: React.FC = () => {
           field={editingField}
           groups={groups}
           allFields={fields}
+          lockGroupId={lockGroupId}
           onClose={closeFieldEditor}
           onDelete={async () => {
             if (!editingField) return;

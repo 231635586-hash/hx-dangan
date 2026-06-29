@@ -497,6 +497,46 @@ export const useFieldLibraryPage = () => {
     setFields((prev) => prev.filter((f) => f.id !== fieldId));
   }, []);
 
+  // ===== v3.6 新增字段（分组 header ＋ 新增字段 触发） =====
+
+  /**
+   * 在指定分组下"创建"一个字段（弹窗打开即创建 stub，由 user 编辑 label/type 后保存）。
+   * 锁定 groupId 到当前组（v3.6 决策：预填且不可改）。
+   */
+  const openNewFieldInGroup = useCallback((groupId: string) => {
+    const newFieldStub: FieldLibrary = {
+      id: 'new-' + Date.now().toString(36),
+      code: '', // 服务端按 label 转拼音自动生成
+      label: '',
+      type: 'text', // 默认 text
+      groupId, // 锁定当前组
+      sortOrder: 999,
+      displayInProfile: true,
+      displayInOnboarding: false,
+      requiredInOnboarding: false,
+      displayInPersonalShow: false,
+      isSystem: false,
+      isActive: true,
+      validators: [],
+      options: undefined,
+      defaultValue: undefined,
+      helpText: undefined,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+    setEditingField(newFieldStub);
+    setEditModalOpen(true);
+  }, []);
+
+  /** v3.6: 锁定 groupId（新增字段时为当前组，不可改） */
+  const lockGroupId: string | undefined = useMemo(() => {
+    // 仅"新建"模式（id 以 'new-' 开头）时锁定
+    if (editingField && editingField.id.startsWith('new-')) {
+      return editingField.groupId;
+    }
+    return undefined;
+  }, [editingField]);
+
   return {
     // 数据
     fields,
@@ -550,5 +590,8 @@ export const useFieldLibraryPage = () => {
     deleteGroup,
     // v3.3 字段删除
     deleteField,
+    // v3.6 新增字段（分组锁定）
+    openNewFieldInGroup,
+    lockGroupId,
   };
 };
