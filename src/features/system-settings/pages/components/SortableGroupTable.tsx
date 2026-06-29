@@ -5,7 +5,7 @@
  * 由 FieldLibraryPage 在外层 DndContext + SortableContext 中调用
  */
 
-import React from 'react';
+import React, { useState } from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { Check, X, GripVertical, Edit2, Trash2 } from 'lucide-react';
