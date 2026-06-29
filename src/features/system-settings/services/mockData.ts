@@ -101,7 +101,8 @@ const buildFields = (): FieldLibrary[] => {
       isSystem: isRealNameAuth, // 「实名认证」算系统字段
       isActive: true,
       validators: isRealNameAuth ? [] : getDefaultValidators(meta.type),
-      options: meta.type === 'select' ? getDefaultOptions(meta.code) : undefined,
+      // v3.2：选项 value 自动 = label
+      options: meta.type === 'select' ? normalizeOptionsValueToLabel(getDefaultOptions(meta.code)) : undefined,
       helpText: meta.helpText,
       createdAt: nowIso,
       updatedAt: nowIso,
@@ -151,65 +152,83 @@ function isShowable(code: string): boolean {
 }
 
 /**
- * 选项类字段的默认选项
+ * 选项类字段的默认选项（v3.2: value 自动 = label，HR 不感知 value）
+ *
+ * 注意：下面"value"用作本系统**内部临时**标识（mock 数据间引用），
+ * 落地后用户界面不再暴露 value 字段。
  */
 function getDefaultOptions(code: string) {
   const optionsMap: Record<string, Array<{ value: string; label: string }>> = {
     position: [
-      { value: 'developer', label: '研发工程师' },
-      { value: 'product_manager', label: '产品经理' },
-      { value: 'designer', label: '设计师' },
-      { value: 'sales', label: '销售' },
-      { value: 'hr', label: 'HR' },
+      { value: '研发工程师', label: '研发工程师' },
+      { value: '产品经理', label: '产品经理' },
+      { value: '设计师', label: '设计师' },
+      { value: '销售', label: '销售' },
+      { value: 'HR', label: 'HR' },
     ],
     office_location: [
-      { value: 'hq', label: '总部' },
-      { value: 'branch_sh', label: '上海分公司' },
-      { value: 'branch_bj', label: '北京分公司' },
-      { value: 'branch_sz', label: '深圳分公司' },
+      { value: '总部', label: '总部' },
+      { value: '上海分公司', label: '上海分公司' },
+      { value: '北京分公司', label: '北京分公司' },
+      { value: '深圳分公司', label: '深圳分公司' },
     ],
     employee_type: [
-      { value: 'formal', label: '正式员工' },
-      { value: 'probation', label: '试用期员工' },
-      { value: 'intern', label: '实习生' },
+      { value: '正式员工', label: '正式员工' },
+      { value: '试用期员工', label: '试用期员工' },
+      { value: '实习生', label: '实习生' },
     ],
     gender: [
-      { value: 'male', label: '男' },
-      { value: 'female', label: '女' },
+      { value: '男', label: '男' },
+      { value: '女', label: '女' },
     ],
     marital_status: [
-      { value: 'single', label: '未婚' },
-      { value: 'married', label: '已婚' },
-      { value: 'divorced', label: '离异' },
+      { value: '未婚', label: '未婚' },
+      { value: '已婚', label: '已婚' },
+      { value: '离异', label: '离异' },
     ],
     political_status: [
-      { value: 'mass', label: '群众' },
-      { value: 'league', label: '共青团员' },
-      { value: 'party', label: '党员' },
-      { value: 'probationary', label: '预备党员' },
+      { value: '群众', label: '群众' },
+      { value: '共青团员', label: '共青团员' },
+      { value: '党员', label: '党员' },
+      { value: '预备党员', label: '预备党员' },
     ],
     highest_education: [
-      { value: 'high_school', label: '高中' },
-      { value: 'junior_college', label: '大专' },
-      { value: 'bachelor', label: '本科' },
-      { value: 'master', label: '硕士' },
-      { value: 'doctor', label: '博士' },
+      { value: '高中', label: '高中' },
+      { value: '大专', label: '大专' },
+      { value: '本科', label: '本科' },
+      { value: '硕士', label: '硕士' },
+      { value: '博士', label: '博士' },
     ],
     degree: [
-      { value: 'none', label: '无' },
-      { value: 'associate', label: '副学士' },
-      { value: 'bachelor', label: '学士' },
-      { value: 'master', label: '硕士' },
-      { value: 'doctor', label: '博士' },
+      { value: '无', label: '无' },
+      { value: '副学士', label: '副学士' },
+      { value: '学士', label: '学士' },
+      { value: '硕士', label: '硕士' },
+      { value: '博士', label: '博士' },
     ],
     contract_type: [
-      { value: 'labor', label: '劳动合同' },
-      { value: 'intern', label: '实习协议' },
-      { value: 'service', label: '劳务合同' },
+      { value: '劳动合同', label: '劳动合同' },
+      { value: '实习协议', label: '实习协议' },
+      { value: '劳务合同', label: '劳务合同' },
     ],
   };
 
   return { items: optionsMap[code] ?? [] };
+}
+
+/**
+ * 规范化选项：把 value 强制等于 label（v3.2 决策）
+ */
+function normalizeOptionsValueToLabel(
+  options: { items: Array<{ value: string; label: string }> }
+): { items: Array<{ value: string; label: string; cascade?: never }> } {
+  return {
+    items: options.items.map((it) => ({
+      value: it.label,
+      label: it.label,
+      cascade: undefined,
+    })),
+  };
 }
 
 export const mockFields: FieldLibrary[] = buildFields();

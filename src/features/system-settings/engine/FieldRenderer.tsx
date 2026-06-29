@@ -1,11 +1,12 @@
 /**
- * FieldRenderer 核心组件（M2 引擎层）
+ * FieldRenderer 核心组件（M2 引擎层 · v3.2 简化）
+ *
+ * v3.2 决策：取消选项级联动，options 直接来自 field.options.items
  *
  * 调度顺序：
  * 1. 权限过滤（usePermissionFilter）→ 字段是否可见 / 是否打码 / 是否可编辑
- * 2. 选项级联（useFieldLinkage）→ 当 trigger_field 变化时过滤本字段 options
- * 3. 校验（useValidator）→ 实时校验当前值
- * 4. Widget 渲染（FieldRegistry.get(type)）
+ * 2. 校验（useValidator）→ 实时校验当前值
+ * 3. Widget 渲染（FieldRegistry.get(type)）
  *
  * 用法：
  *   <FieldRenderer
@@ -14,7 +15,6 @@
  *     value={profile[field.code]}
  *     onChange={(v) => update(field.code, v)}
  *     userRole="hr_admin"
- *     formValues={profile}
  *   />
  */
 
@@ -22,7 +22,6 @@ import React from 'react';
 import type { FieldLibrary, RoleKey } from '../types/field';
 import { FieldRegistry, type WidgetProps } from './FieldRegistry';
 import { usePermissionFilter } from './hooks/usePermissionFilter';
-import { useFieldLinkage } from './hooks/useFieldLinkage';
 import { useValidator } from './hooks/useValidator';
 
 export interface FieldRendererProps {
@@ -31,9 +30,10 @@ export interface FieldRendererProps {
   value?: unknown;
   onChange?: (value: unknown) => void;
   userRole: RoleKey;
+  /** v3.2 已废弃，保留为可选以兼容旧调用；不再做级联过滤 */
   formValues?: Record<string, unknown>;
   selfOwn?: boolean;
-  error?: string; // 外部传入的错误（如表单级校验失败）
+  error?: string;
   labelClassName?: string;
   className?: string;
 }
@@ -44,7 +44,6 @@ export const FieldRenderer: React.FC<FieldRendererProps> = ({
   value,
   onChange,
   userRole,
-  formValues,
   selfOwn = true,
   error: externalError,
   labelClassName = 'text-sm font-medium text-[var(--color-text-secondary)]',
@@ -57,18 +56,14 @@ export const FieldRenderer: React.FC<FieldRendererProps> = ({
     return null;
   }
 
-  // 2. 选项级联
-  const adjustedOptions = useFieldLinkage(field, formValues);
-
-  // 3. 校验
+  // 2. 校验
   const validation = useValidator(field, value);
   const error = externalError ?? validation.error;
 
-  // 4. 渲染
   // 计算字段强制 readonly
   const effectiveMode = field.type === 'computed' ? 'readonly' : mode;
 
-  // editability='readonly' 时强制 mode 为 readonly（除非用户传入 edit override）
+  // editability='readonly' 时强制 readonly
   const finalMode: 'edit' | 'readonly' =
     effectiveMode === 'edit' &&
     permResult.editability !== 'editable' &&
@@ -83,7 +78,8 @@ export const FieldRenderer: React.FC<FieldRendererProps> = ({
     mode: finalMode,
     value: finalMode === 'readonly' ? permResult.adjustedValue : value,
     onChange,
-    adjustedOptions,
+    // v3.2：options 直接从 field.options.items（不级联）
+    adjustedOptions: field.options,
     error,
   };
 
@@ -91,7 +87,6 @@ export const FieldRenderer: React.FC<FieldRendererProps> = ({
     <div className={`flex flex-col gap-1 ${className}`}>
       <label className={labelClassName}>
         {field.label}
-        {/* 必填字段红星（仅 edit 模式） */}
         {finalMode === 'edit' && isFieldRequired(field) && (
           <span className="text-red-500 ml-1">*</span>
         )}
@@ -109,9 +104,6 @@ export const FieldRenderer: React.FC<FieldRendererProps> = ({
   );
 };
 
-/**
- * 是否必填（v1.0.8：检查 validators 数组中是否有 required）
- */
 function isFieldRequired(field: FieldLibrary): boolean {
   return field.validators.some((v) => v.type === 'required');
 }
