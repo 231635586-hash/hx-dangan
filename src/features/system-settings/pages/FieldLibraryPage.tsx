@@ -1,40 +1,63 @@
 /**
- * FieldLibraryPage · 字段库页面（M3 钉钉式统一配置页）
+ * FieldLibraryPage · 字段库页面（M3 · v3.3 拖拽完整版）
  *
  * 整体布局（钉钉截图）：
  *  ┌─────────────────────────────────────────────────────┐
- *  │ PageHeader  员工档案字段设置          [字段授权]      │
- *  │ Subtitle:   以下字段设置用于...  [分组排序][+分组]    │
+ *  │ PageHeader  员工档案字段设置          [+ 分组]      │
  *  │ ─────────────────────────────────────────────────── │
  *  │ [🟢员工档案] [🟠入职登记] [🔵个人信息展示]             │
  *  │ ─────────────────────────────────────────────────── │
- *  │ ▾ 系统信息 (3)                              [主表]   │
- *  │ ▾ 基本信息 (12)                  [顺序调整][+字段]  │
+ *  │ ▾ 系统信息 (3)   (...拖拽手把... [+ 字段])              │
+ *  │ ▾ 基本信息 (12)  (拖拽手把 + 顺序调整 [+ 字段])        │
+ *  │    │ 姓名  文本  ...  编辑 停用                          │
+ *  │    │ 邮箱  文本  ...  编辑 停用                          │
  *  │ ▸ 工作信息 (10)                                       │
  *  │ ...                                                  │
  *  └─────────────────────────────────────────────────────┘
+ *
+ * v3.3 拖拽设计：
+ *  - 每个分组有自己的「顺序调整」按钮（互斥：只能 1 个组进入拖动模式）
+ *  - 进入后：[取消] [保存] 按钮 + 「已调整 N 项」inline 在 header
+ *  - 字段行显示拖拽手把 + 可上下拖动（调整 sortOrder）
+ *  - 外层也支持拖动分组 header 调整分组顺序
  */
 
 import React, { useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Plus, Upload, Shield } from 'lucide-react';
+import {
+  DndContext,
+  PointerSensor,
+  KeyboardSensor,
+  useSensor,
+  useSensors,
+  closestCenter,
+  type DragEndEvent,
+} from '@dnd-kit/core';
+import {
+  SortableContext,
+  verticalListSortingStrategy,
+  arrayMove,
+  sortableKeyboardCoordinates,
+} from '@dnd-kit/sortable';
+import { Plus } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { ToastContainer, showToast } from '@/components/ui/Toast';
 import { ConfirmModal } from '@/components/ui/ConfirmModal';
 import { useFieldLibraryPage } from './hooks/useFieldLibraryPage';
 import { ScenarioCards } from './components/ScenarioCards';
-import { FieldGroupTable } from './components/FieldGroupTable';
+import { SortableGroupTable } from './components/SortableGroupTable';
+import { SortableFieldList } from './components/SortableFieldList';
 import { RightNav } from './components/RightNav';
 import { FieldEditModal } from './components/FieldEditModal';
 import { NewGroupModal } from './components/NewGroupModal';
 import styles from './FieldLibraryPage.module.css';
 
 export const FieldLibraryPage: React.FC = () => {
-  const navigate = useNavigate();
   const {
     fields,
     groups,
     fieldsByGroup,
+    effectiveGroups,
+    groupFieldsMap,
     scenarioStats,
     loading,
     error,
@@ -42,9 +65,9 @@ export const FieldLibraryPage: React.FC = () => {
     editingField,
     editModalOpen,
     newGroupModalOpen,
-    sortMode,
     pendingDeactivate,
-    setSortMode,
+    draggingGroupId,
+    dirtyFieldCount,
     setNewGroupModalOpen,
     openFieldEditor,
     closeFieldEditor,
@@ -57,9 +80,21 @@ export const FieldLibraryPage: React.FC = () => {
     toggleGroupCollapse,
     createNewGroup,
     saveField,
+    loadData,
+    // v3.3 拖拽
+    enterDrag,
+    exitDrag,
+    onSortEndField,
+    onSortEndGroup,
+    saveOrder,
+    cancelOrder,
+    // v3.3 分组编辑
+    renameGroup,
+    deleteGroup,
+    deleteField,
   } = useFieldLibraryPage();
 
-  // 字段数（按 groupId）
+  // 字段数（按 groupId）— 使用原始顺序保证 RightNav 高亮正确
   const fieldCountByGroup = useMemo(() => {
     const m = new Map<string, number>();
     groups.forEach((g) => {
@@ -68,6 +103,26 @@ export const FieldLibraryPage: React.FC = () => {
     });
     return m;
   }, [groups, fieldsByGroup]);
+
+  // @dnd-kit sensors（指针 + 键盘）
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+  );
+
+  /**
+   * 外层分组排序结束
+   */
+  const handleGroupDragEnd = (e: DragEndEvent) => {
+    const { active, over } = e;
+    if (!over || active.id === over.id) return;
+    const oldIndex = effectiveGroups.findIndex((g) => g.id === active.id);
+    const newIndex = effectiveGroups.findIndex((g) => g.id === over.id);
+    if (oldIndex < 0 || newIndex < 0) return;
+    const next = arrayMove(effectiveGroups.map((g) => g.id), oldIndex, newIndex);
+    onSortEndGroup(next);
+    // 注意：分组排序在保存时才提交；本地状态立即更新
+  };
 
   if (error) {
     return (
@@ -80,177 +135,234 @@ export const FieldLibraryPage: React.FC = () => {
     );
   }
 
+  const isAnyGroupDragging = draggingGroupId !== null;
+
   return (
-    <div className={styles.page}>
-      {/* PageHeader */}
-      <div className="px-6 py-4 bg-white border-b border-[var(--color-border)] flex items-center justify-between">
-        <div>
-          <h1 className="text-xl font-medium text-[var(--color-text-primary)]">
-            员工档案字段设置
-          </h1>
-          <p className="text-xs text-[var(--color-text-secondary)] mt-1">
-            以下字段设置用于「员工档案」「入职登记表」「个人信息展示」等场景
-          </p>
-        </div>
-        <Button
-          variant="secondary"
-          onClick={() => navigate('/settings/fields/permission')}
-        >
-          <Shield className="w-4 h-4 mr-2" />
-          字段授权
-        </Button>
-      </div>
-
-      {/* 操作栏：分组排序 / 新建分组 */}
-      <div className="px-6 py-2 bg-white border-b border-[var(--color-border)] flex items-center justify-end gap-2">
-        <Button
-          variant="secondary"
-          onClick={() => setSortMode(!sortMode)}
-          className={sortMode ? 'bg-blue-50' : ''}
-        >
-          {sortMode ? '完成排序' : '分组排序'}
-        </Button>
-        <Button onClick={() => setNewGroupModalOpen(true)}>
-          <Plus className="w-4 h-4 mr-2" />
-          新建分组
-        </Button>
-      </div>
-
-      {/* 图例栏 */}
-      <div className={styles.legendBar}>
-        <div className={styles.legendItem}>
-          <span className={`${styles.legendDot} ${styles.legendDotNormal}`} />
-          <span>场景可见</span>
-        </div>
-        <div className={styles.legendItem}>
-          <span className={`${styles.legendDot} ${styles.legendDotEmpty}`} />
-          <span>已停用</span>
-        </div>
-        <div className={styles.legendItem}>
-          <span className={`${styles.legendDot} ${styles.legendDotLocked}`} />
-          <span>核心字段</span>
-        </div>
-        <div className="ml-auto">
-          {sortMode && (
-            <span className="text-amber-600 text-xs">
-              ✨ 排序模式（v1.0.9 启用拖拽，本版本仅显示提示）
-            </span>
-          )}
-        </div>
-      </div>
-
-      {/* 主内容 */}
-      <div className={styles.scrollArea}>
-        <div className={styles.main}>
-          {loading ? (
-            <div className="p-8 text-center text-sm text-[var(--color-text-secondary)]">
-              加载中...
-            </div>
-          ) : (
-            <>
-              {/* 三大场景卡片 */}
-              <ScenarioCards stats={scenarioStats} />
-
-              {/* 分组列表 */}
-              {groups.map((group, idx) => (
-                <div
-                  id={`group-${group.id}`}
-                  key={group.id}
-                  data-order={idx}
-                >
-                  <FieldGroupTable
-                    group={group}
-                    fields={fieldsByGroup.get(group.id) ?? []}
-                    collapsed={collapsedGroups.has(group.id)}
-                    sortMode={sortMode}
-                    onToggleCollapse={() => toggleGroupCollapse(group.id)}
-                    onToggleProperty={toggleFieldProperty}
-                    onUpdateLabel={updateFieldLabel}
-                    onEdit={(f) => openFieldEditor(f)}
-                    onRequestDeactivate={(f) => requestDeactivate(f)}
-                    onToggleActive={async (id) => {
-                      try {
-                        await toggleActive(id);
-                      } catch (err) {
-                        showToast(
-                          err instanceof Error ? err.message : '操作失败',
-                          'error'
-                        );
-                      }
-                    }}
-                  />
-                </div>
-              ))}
-
-              {groups.length === 0 && (
-                <div className={styles.empty}>
-                  <p className="text-sm text-[var(--color-text-disabled)]">
-                    暂无分组，点击右上角「新建分组」开始
-                  </p>
-                </div>
-              )}
-            </>
-          )}
-        </div>
-
-        {/* 右侧快速导航 */}
-        {!loading && groups.length > 0 && (
-          <div className={styles.sidebar}>
-            <RightNav groups={groups} fieldCountByGroup={fieldCountByGroup} />
+    <DndContext
+      sensors={sensors}
+      collisionDetection={closestCenter}
+      onDragEnd={handleGroupDragEnd}
+    >
+      <div className={styles.page}>
+        {/* PageHeader */}
+        <div className="px-6 py-4 bg-white border-b border-[var(--color-border)] flex items-center justify-between">
+          <div>
+            <h1 className="text-xl font-medium text-[var(--color-text-primary)]">
+              员工档案字段设置
+            </h1>
+            <p className="text-xs text-[var(--color-text-secondary)] mt-1">
+              以下字段设置用于「员工档案」「入职登记表」「个人信息展示」等场景
+            </p>
           </div>
-        )}
-      </div>
+        </div>
 
-      {/* 弹窗：字段编辑 */}
-      <FieldEditModal
-        open={editModalOpen}
-        field={editingField}
-        groups={groups}
-        allFields={fields}
-        onClose={closeFieldEditor}
-        onSubmit={async (data) => {
-          await saveField(data);
-          showToast(editingField ? '字段更新成功' : '字段创建成功', 'success');
-        }}
-      />
+        {/* 操作栏：新建分组 + 全局拖拽提示 */}
+        <div className="px-6 py-2 bg-white border-b border-[var(--color-border)] flex items-center justify-between">
+          <div className="text-xs text-[var(--color-text-secondary)]">
+            {isAnyGroupDragging ? (
+              <span className="text-amber-600">
+                ✨ 拖拽模式中（仅「{effectiveGroups.find((g) => g.id === draggingGroupId)?.label}」组的字段可拖动；其他组的操作已锁定）
+              </span>
+            ) : (
+              <span>提示：双击字段名可重命名；点击 ✏️ 可编辑分组名；Hover 显示更多操作</span>
+            )}
+          </div>
+          <Button onClick={() => setNewGroupModalOpen(true)}>
+            <Plus className="w-4 h-4 mr-2" />
+            新建分组
+          </Button>
+        </div>
 
-      {/* 弹窗：新建分组 */}
-      <NewGroupModal
-        open={newGroupModalOpen}
-        onClose={() => setNewGroupModalOpen(false)}
-        onSubmit={async (label) => {
-          const newGroup = await createNewGroup(label);
-          showToast(`分组「${label}」创建成功`, 'success');
-          return newGroup;
-        }}
-      />
+        {/* 图例栏 */}
+        <div className={styles.legendBar}>
+          <div className={styles.legendItem}>
+            <span className={`${styles.legendDot} ${styles.legendDotNormal}`} />
+            <span>场景可见</span>
+          </div>
+          <div className={styles.legendItem}>
+            <span className={`${styles.legendDot} ${styles.legendDotEmpty}`} />
+            <span>已停用</span>
+          </div>
+          <div className={styles.legendItem}>
+            <span className={`${styles.legendDot} ${styles.legendDotLocked}`} />
+            <span>核心字段</span>
+          </div>
+        </div>
 
-      {/* 弹窗：停用确认（V3 二次判断）*/}
-      <ConfirmModal
-        open={!!pendingDeactivate}
-        title="停用字段"
-        description={
-          pendingDeactivate ? (
-            <div className="space-y-2">
-              <p>
-                停用后该字段将不会出现在<span className="font-semibold text-[var(--color-text-primary)]">「花名册」</span>和<span className="font-semibold text-[var(--color-text-primary)]">「员工档案」</span>中。
-              </p>
-              <p>该字段已填写的内容不会删除，再次启用后正常显示。</p>
+        {/* 主内容 */}
+        <div className={styles.scrollArea}>
+          <div className={styles.main}>
+            {loading ? (
+              <div className="p-8 text-center text-sm text-[var(--color-text-secondary)]">
+                加载中...
+              </div>
+            ) : (
+              <>
+                {/* 三大场景卡片 */}
+                <ScenarioCards stats={scenarioStats} />
+
+                {/* 分组列表：外层 SortableContext（仅分组排序） */}
+                <SortableContext
+                  items={effectiveGroups.map((g) => g.id)}
+                  strategy={verticalListSortingStrategy}
+                >
+                  {effectiveGroups.map((group) => (
+                    <div
+                      id={`group-${group.id}`}
+                      key={group.id}
+                      data-order={group.sortOrder}
+                    >
+                      <SortableGroupTable
+                        group={group}
+                        fields={groupFieldsMap.get(group.id) ?? []}
+                        collapsed={collapsedGroups.has(group.id)}
+                        isDraggingGroup={draggingGroupId === group.id}
+                        buttonsDisabled={isAnyGroupDragging && draggingGroupId !== group.id}
+                        onToggleCollapse={() => toggleGroupCollapse(group.id)}
+                        onToggleProperty={toggleFieldProperty}
+                        onUpdateLabel={updateFieldLabel}
+                        onEdit={(f) => openFieldEditor(f)}
+                        onRequestDeactivate={(f) => requestDeactivate(f)}
+                        onToggleActive={async (id) => {
+                          try {
+                            await toggleActive(id);
+                          } catch (err) {
+                            showToast(
+                              err instanceof Error ? err.message : '操作失败',
+                              'error'
+                            );
+                          }
+                        }}
+                        onEnterDrag={() => enterDrag(group.id)}
+                        onExitDrag={exitDrag}
+                        onSaveOrder={() =>
+                          saveOrder().catch((err) =>
+                            showToast(
+                              err instanceof Error ? err.message : '保存失败',
+                              'error'
+                            )
+                          )
+                        }
+                        onCancelOrder={cancelOrder}
+                        onRenameGroup={(label) => renameGroup(group.id, label)}
+                        onDeleteGroup={() =>
+                          deleteGroup(group.id).catch((err) =>
+                            showToast(
+                              err instanceof Error ? err.message : '删除失败',
+                              'error'
+                            )
+                          )
+                        }
+                        dirtyFieldCount={dirtyFieldCount}
+                      />
+                      {/* 字段列表（拖拽列表，仅在非折叠时显示） */}
+                      {!collapsedGroups.has(group.id) && (
+                        <SortableFieldList
+                          groupId={group.id}
+                          fields={groupFieldsMap.get(group.id) ?? []}
+                          draggable={draggingGroupId === group.id}
+                          onToggleProperty={toggleFieldProperty}
+                          onUpdateLabel={updateFieldLabel}
+                          onEdit={(f) => openFieldEditor(f)}
+                          onRequestDeactivate={(f) => requestDeactivate(f)}
+                          onToggleActive={async (id) => {
+                            try {
+                              await toggleActive(id);
+                            } catch (err) {
+                              showToast(
+                                err instanceof Error ? err.message : '操作失败',
+                                'error'
+                              );
+                            }
+                          }}
+                          onSortEnd={(newOrder) => onSortEndField(group.id, newOrder)}
+                        />
+                      )}
+                    </div>
+                  ))}
+                </SortableContext>
+
+                {effectiveGroups.length === 0 && (
+                  <div className={styles.empty}>
+                    <p className="text-sm text-[var(--color-text-disabled)]">
+                      暂无分组，点击右上角「新建分组」开始
+                    </p>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+
+          {/* 右侧快速导航 */}
+          {!loading && effectiveGroups.length > 0 && (
+            <div className={styles.sidebar}>
+              <RightNav groups={effectiveGroups} fieldCountByGroup={fieldCountByGroup} />
             </div>
-          ) : null
-        }
-        confirmText="确认停用"
-        cancelText="取消"
-        danger
-        onClose={cancelDeactivate}
-        onConfirm={async () => {
-          await confirmDeactivate();
-          showToast('字段已停用', 'success');
-        }}
-      />
+          )}
+        </div>
 
-      <ToastContainer />
-    </div>
+        {/* 弹窗：字段编辑 */}
+        <FieldEditModal
+          open={editModalOpen}
+          field={editingField}
+          groups={groups}
+          allFields={fields}
+          onClose={closeFieldEditor}
+          onDelete={async () => {
+            if (!editingField) return;
+            try {
+              await deleteField(editingField.id);
+              showToast(`字段「${editingField.label}」已删除`, 'success');
+              closeFieldEditor();
+            } catch (err) {
+              showToast(err instanceof Error ? err.message : '删除失败', 'error');
+              throw err;
+            }
+          }}
+          onSubmit={async (data) => {
+            await saveField(data);
+            showToast(editingField ? '字段更新成功' : '字段创建成功', 'success');
+          }}
+        />
+
+        {/* 弹窗：新建分组 */}
+        <NewGroupModal
+          open={newGroupModalOpen}
+          onClose={() => setNewGroupModalOpen(false)}
+          onSubmit={async (label) => {
+            const newGroup = await createNewGroup(label);
+            showToast(`分组「${label}」创建成功`, 'success');
+            return newGroup;
+          }}
+        />
+
+        {/* 弹窗：停用确认（V3 二次判断）*/}
+        <ConfirmModal
+          open={!!pendingDeactivate}
+          title="停用字段"
+          description={
+            pendingDeactivate ? (
+              <div className="space-y-2">
+                <p>
+                  停用后该字段将不会出现在<span className="font-semibold text-[var(--color-text-primary)]">「花名册」</span>和<span className="font-semibold text-[var(--color-text-primary)]">「员工档案」</span>中。
+                </p>
+                <p>该字段已填写的内容不会删除，再次启用后正常显示。</p>
+              </div>
+            ) : null
+          }
+          confirmText="确认停用"
+          cancelText="取消"
+          danger
+          onClose={cancelDeactivate}
+          onConfirm={async () => {
+            await confirmDeactivate();
+            showToast('字段已停用', 'success');
+          }}
+        />
+
+        <ToastContainer />
+      </div>
+    </DndContext>
   );
 };
 

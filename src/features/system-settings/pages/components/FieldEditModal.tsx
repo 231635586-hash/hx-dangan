@@ -15,11 +15,12 @@
  */
 
 import React, { useState, useEffect } from 'react';
-import { Plus, X } from 'lucide-react';
+import { Plus, X, Trash2 } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
+import { ConfirmModal } from '@/components/ui/ConfirmModal';
 import type { FieldLibrary, FieldGroup, FieldType, FieldOptionItem } from '../../../types/field';
 import { slugifyLabel, ensureUniqueCode } from '../../utils/slugify';
 
@@ -30,6 +31,7 @@ export interface FieldEditModalProps {
   allFields: FieldLibrary[]; // 用于取已有 codes（新建时去重）
   onClose: () => void;
   onSubmit: (data: FieldLibrary) => Promise<unknown>;
+  onDelete?: () => Promise<void>; // 仅编辑时可选
 }
 
 const TYPE_OPTIONS: Array<{ value: FieldType; label: string }> = [
@@ -49,6 +51,7 @@ export const FieldEditModal: React.FC<FieldEditModalProps> = ({
   allFields,
   onClose,
   onSubmit,
+  onDelete,
 }) => {
   const isNew = !field;
   const [label, setLabel] = useState('');
@@ -60,6 +63,10 @@ export const FieldEditModal: React.FC<FieldEditModalProps> = ({
   const [optionLabels, setOptionLabels] = useState<string[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+
+  const isCore = field?.isSystem ?? false;
+  const canDelete = !!field && !isCore && !submitting && !!onDelete;
 
   // 初始化表单
   useEffect(() => {
@@ -86,7 +93,19 @@ export const FieldEditModal: React.FC<FieldEditModalProps> = ({
     setError(null);
   }, [open, field, groups]);
 
-  const isCore = field?.isSystem ?? false;
+  const handleDelete = async () => {
+    if (!onDelete) return;
+    setConfirmDeleteOpen(false);
+    setSubmitting(true);
+    try {
+      await onDelete();
+      onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '删除失败');
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   const handleSubmit = async () => {
     // 校验
@@ -172,7 +191,19 @@ export const FieldEditModal: React.FC<FieldEditModalProps> = ({
       title={isNew ? '新建字段' : `编辑字段：${field?.label}`}
       width={520}
       footer={
-        <div className="flex justify-end gap-2">
+        <div className="flex justify-end items-center w-full gap-2">
+          {canDelete && (
+            <Button
+              variant="ghost"
+              onClick={() => setConfirmDeleteOpen(true)}
+              disabled={submitting}
+              className="text-red-500 hover:text-red-600"
+            >
+              <Trash2 className="w-4 h-4 mr-1" />
+              删除字段
+            </Button>
+          )}
+          <span className="flex-1" />
           <Button variant="secondary" onClick={onClose} disabled={submitting}>
             取消
           </Button>
@@ -360,6 +391,27 @@ export const FieldEditModal: React.FC<FieldEditModalProps> = ({
           </div>
         )}
       </div>
+
+      {/* 删除字段二次确认 */}
+      <ConfirmModal
+        open={confirmDeleteOpen}
+        title="删除字段"
+        description={
+          field ? (
+            <div className="space-y-2">
+              <p>
+                确定要删除字段 <span className="font-semibold text-[var(--color-text-primary)]">「{field.label}」</span> 吗？
+              </p>
+              <p>已有数据中此字段的值会被清除（不可恢复），请确认后再操作。</p>
+            </div>
+          ) : null
+        }
+        confirmText="确认删除"
+        cancelText="取消"
+        danger
+        onClose={() => setConfirmDeleteOpen(false)}
+        onConfirm={handleDelete}
+      />
     </Modal>
   );
 };

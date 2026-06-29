@@ -1,5 +1,5 @@
 /**
- * FieldLibraryPage 状态管理 Hook（M3）
+ * FieldLibraryPage 状态管理 Hook（M3 · v3.3 含拖拽）
  *
  * 数据流：
  * - 加载所有字段 + 分组
@@ -7,6 +7,8 @@
  * - 行内三开关立即生效（异步持久化）
  * - 新增 / 编辑 / 停用 操作
  * - 分组展开 / 折叠状态
+ * - **v3.3 拖拽**：分组顺序 + 组内字段顺序调整（互斥模式）
+ * - **v3.3 分组编辑**：重命名 / 删除
  */
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -39,6 +41,14 @@ export const useFieldLibraryPage = () => {
 
   // 停用确认弹窗状态
   const [pendingDeactivate, setPendingDeactivate] = useState<FieldLibrary | null>(null);
+
+  // ===== v3.3 拖拽状态 =====
+  /** 当前正在「顺序调整」的分组 ID（互斥：只能 0 或 1 个组处于此状态） */
+  const [draggingGroupId, setDraggingGroupId] = useState<string | null>(null);
+  /** 拖动期间草稿的字段顺序（key=groupId, value=该组字段新顺序的 id 列表） */
+  const [draftFieldOrder, setDraftFieldOrder] = useState<Map<string, string[]>>(new Map());
+  /** 拖动期间草稿的分组顺序（id 列表） */
+  const [draftGroupOrder, setDraftGroupOrder] = useState<string[] | null>(null);
 
   // ============ 数据加载 ============
 
@@ -270,11 +280,201 @@ export const useFieldLibraryPage = () => {
     [fields]
   );
 
+  // ===== v3.3 派生数据：考虑拖拽后的草稿顺序 =====
+
+  /** 拖动后的有效分组顺序（draftGroupOrder 优先） */
+  const effectiveGroups = useMemo(() => {
+    if (draftGroupOrder) {
+      const map = new Map(groups.map((g) => [g.id, g]));
+      return draftGroupOrder
+        .map((id) => map.get(id))
+        .filter((g): g is FieldGroup => !!g);
+    }
+    return groups;
+  }, [groups, draftGroupOrder]);
+
+  /** 拖动后的有效每组字段顺序（draftFieldOrder 优先） */
+  const effectiveFieldsByGroup = useMemo(() => {
+    const map = new Map<string, FieldLibrary[]>();
+    groups.forEach((g) => map.set(g.id, []));
+    fields.forEach((f) => {
+      const list = map.get(f.groupId);
+      if (list) list.push(f);
+    });
+    map.forEach((list) => list.sort((a, b) => a.sortOrder - b.sortOrder));
+
+    if (draftFieldOrder.size > 0) {
+      map.forEach((list, groupId) => {
+        const draft = draftFieldOrder.get(groupId);
+        if (!draft) return;
+        const fm = new Map(list.map((f) => [f.id, f]));
+        const reordered = draft
+          .map((id) => fm.get(id))
+          .filter((f): f is FieldLibrary => !!f);
+        // 追加不在 draft 中的字段（防御）
+        const presentIds = new Set(draft);
+        reordered.push(...list.filter((f) => !presentIds.has(f.id)));
+        map.set(groupId, reordered);
+      });
+    }
+    return map;
+  }, [groups, fields, draftFieldOrder]);
+
+  /** 当前正在拖动组中已调整的字段数（用于「已调整 N 项」提示） */
+  const dirtyFieldCount = useMemo(() => {
+    if (!draggingGroupId) return 0;
+    const orig = (fieldsByGroup.get(draggingGroupId) ?? []).map((f) => f.id);
+    const draft = draftFieldOrder.get(draggingGroupId) ?? orig;
+    let count = 0;
+    for (let i = 0; i < Math.max(orig.length, draft.length); i++) {
+      if (orig[i] !== draft[i]) count += 1;
+    }
+    return count;
+  }, [draggingGroupId, draftFieldOrder, fieldsByGroup]);
+
+  /** draggableGroupsMap：每个分组当时的 fields 列表（用于内层 DndContext） */
+  const groupFieldsMap = useMemo(() => {
+    const m = new Map<string, FieldLibrary[]>();
+    effectiveGroups.forEach((g) => m.set(g.id, effectiveFieldsByGroup.get(g.id) ?? []));
+    return m;
+  }, [effectiveGroups, effectiveFieldsByGroup]);
+
+  // ===== v3.3 拖拽操作 =====
+
+  /** 进入「顺序调整」模式（互斥：同一时间只能一个分组处于此模式） */
+  const enterDrag = useCallback((groupId: string) => {
+    setDraggingGroupId(groupId);
+    // 初始化 draft 为当前顺序（首份拷贝，未做修改时 dirty 计数 = 0）
+    const current = (effectiveFieldsByGroup.get(groupId) ?? []).map((f) => f.id);
+    setDraftFieldOrder((prev) => {
+      const next = new Map(prev);
+      next.set(groupId, current);
+      return next;
+    });
+  }, [effectiveFieldsByGroup]);
+
+  /** 退出「顺序调整」模式（不保存） */
+  const exitDrag = useCallback(() => {
+    setDraggingGroupId(null);
+    setDraftFieldOrder((prev) => {
+      const next = new Map(prev);
+      next.clear();
+      return next;
+    });
+  }, []);
+
+  /** 在草稿中调整某组的字段顺序（@dnd-kit onDragEnd 调用） */
+  const onSortEndField = useCallback(
+    (groupId: string, newOrder: string[]) => {
+      setDraftFieldOrder((prev) => {
+        const next = new Map(prev);
+        next.set(groupId, newOrder);
+        return next;
+      });
+    },
+    []
+  );
+
+  /** 在草稿中调整分组顺序（外层 @dnd-kit onDragEnd 调用） */
+  const onSortEndGroup = useCallback((newOrder: string[]) => {
+    setDraftGroupOrder(newOrder);
+  }, []);
+
+  /** 保存顺序 */
+  const saveOrder = useCallback(async () => {
+    if (!draggingGroupId) return;
+
+    // 1. 保存组内字段新顺序
+    const draft = draftFieldOrder.get(draggingGroupId);
+    if (draft) {
+      const updates: Promise<unknown>[] = [];
+      draft.forEach((id, idx) => {
+        updates.push(fieldApi.reorderField(id, idx, draggingGroupId));
+      });
+      await Promise.all(updates);
+    }
+
+    // 2. 如果分组顺序有改动
+    if (draftGroupOrder) {
+      const updates = draftGroupOrder.map((id, idx) => ({
+        id,
+        sortOrder: idx,
+      }));
+      await groupApi.reorder(updates);
+    }
+
+    // 3. 重置 draft + 退出拖拽
+    setDraftFieldOrder(new Map());
+    setDraftGroupOrder(null);
+    setDraggingGroupId(null);
+
+    // 4. 重新拉数据（从 mock 同步）
+    await loadData();
+  }, [draggingGroupId, draftFieldOrder, draftGroupOrder, loadData]);
+
+  /** 取消 / 撤销所有改动 */
+  const cancelOrder = useCallback(() => {
+    exitDrag();
+  }, [exitDrag]);
+
+  // ===== v3.3 分组编辑 =====
+
+  /**
+   * 重命名分组
+   */
+  const renameGroup = useCallback(async (groupId: string, newLabel: string) => {
+    const res = await groupApi.update(groupId, { label: newLabel });
+    if (res.code === 0 && res.data) {
+      setGroups((prev) => prev.map((g) => (g.id === groupId ? res.data : g)));
+      return;
+    }
+    throw new Error(res.message ?? '重命名失败');
+  }, []);
+
+  /**
+   * 删除分组（仅非预置 + 字段为 0 时允许）
+   */
+  const deleteGroup = useCallback(async (groupId: string) => {
+    const group = groups.find((g) => g.id === groupId);
+    if (!group) throw new Error('分组不存在');
+    if (group.isPreset) throw new Error('预置分组不可删除');
+    const count = (fieldsByGroup.get(groupId) ?? []).length;
+    if (count > 0) throw new Error('分组下存在字段，不可删除');
+
+    const res = await groupApi.remove(groupId);
+    if (res.code !== 0) {
+      throw new Error(res.message ?? '删除失败');
+    }
+    setGroups((prev) => prev.filter((g) => g.id !== groupId));
+    // 清理折叠状态
+    setCollapsedGroups((prev) => {
+      const next = new Set(prev);
+      next.delete(groupId);
+      return next;
+    });
+  }, [groups, fieldsByGroup]);
+
+  // ===== v3.3 字段删除 =====
+
+  /**
+   * 删除字段
+   */
+  const deleteField = useCallback(async (fieldId: string) => {
+    const res = await fieldApi.remove(fieldId);
+    if (res.code !== 0) {
+      throw new Error(res.message ?? '删除失败');
+    }
+    setFields((prev) => prev.filter((f) => f.id !== fieldId));
+  }, []);
+
   return {
     // 数据
     fields,
     groups,
     fieldsByGroup,
+    effectiveGroups,
+    effectiveFieldsByGroup,
+    groupFieldsMap,
     scenarioStats,
     // 状态
     loading,
@@ -285,6 +485,10 @@ export const useFieldLibraryPage = () => {
     newGroupModalOpen,
     sortMode,
     pendingDeactivate,
+    draggingGroupId,
+    draftFieldOrder,
+    draftGroupOrder,
+    dirtyFieldCount,
     // 操作
     setSortMode,
     setNewGroupModalOpen,
@@ -300,5 +504,17 @@ export const useFieldLibraryPage = () => {
     createNewGroup,
     saveField,
     loadData,
+    // v3.3 拖拽
+    enterDrag,
+    exitDrag,
+    onSortEndField,
+    onSortEndGroup,
+    saveOrder,
+    cancelOrder,
+    // v3.3 分组编辑
+    renameGroup,
+    deleteGroup,
+    // v3.3 字段删除
+    deleteField,
   };
 };
