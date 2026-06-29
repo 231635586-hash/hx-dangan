@@ -21,7 +21,7 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import type { FieldLibrary, FieldGroup, FieldType, FieldOptionItem } from '../../../types/field';
-import { slugifyLabel, ensureUniqueCode } from '../../../utils/slugify';
+import { slugifyLabel, ensureUniqueCode } from '../../utils/slugify';
 
 export interface FieldEditModalProps {
   open: boolean;
