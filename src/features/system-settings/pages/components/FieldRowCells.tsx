@@ -161,11 +161,7 @@ export const FieldRowCells: React.FC<FieldRowCellsProps> = ({
           >
             编辑
           </button>
-          {field.isSystem ? (
-            <span className="text-xs text-[var(--color-text-disabled)] whitespace-nowrap">
-              核心字段不可停用
-            </span>
-          ) : showField ? (
+          {field.isSystem ? null : showField ? (
             <button
               type="button"
               onClick={() => onRequestDeactivate(field)}

@@ -169,7 +169,10 @@ export const FieldLibraryPage: React.FC = () => {
                 ✨ 拖拽模式中（仅「{effectiveGroups.find((g) => g.id === draggingGroupId)?.label}」组的字段可拖动；其他组的操作已锁定）
               </span>
             ) : (
-              <span>提示：双击字段名可重命名；点击 ✏️ 可编辑分组名；Hover 显示更多操作</span>
+              <div className="flex flex-col gap-0.5">
+                <span>提示：系统字段不允许删除和停用</span>
+                <span>提示：系统内置菜单分组不允许编辑</span>
+              </div>
             )}
           </div>
           <Button onClick={() => setNewGroupModalOpen(true)}>
