@@ -11,6 +11,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { FieldLibrary, FieldType } from '../../types/field';
 import { InlineSwitch } from './InlineSwitch';
+import { showToast } from '@/components/ui/Toast';
 
 export interface FieldRowCellsProps {
   field: FieldLibrary;
@@ -150,12 +151,30 @@ export const FieldRowCells: React.FC<FieldRowCellsProps> = ({
         />
       </td>
 
-      {/* 必填 */}
+      {/* 必填 - v3.7.3.1 解耦：开关始终可点，开启时自动联动「入职表显示」 */}
       <td className="py-2.5 px-3 text-sm text-center" style={{ width: '8%' }}>
         <InlineSwitch
           checked={field.requiredInOnboarding}
-          disabled={!field.displayInOnboarding}
-          onChange={(v) => onToggleProperty(field.id, 'requiredInOnboarding', v)}
+          // v3.7.3.1 移除 disabled 联动：必填开关始终可点
+          // 当用户开启必填但「入职表显示」为 false 时，自动联动开启
+          onChange={async (v) => {
+            try {
+              if (v && !field.displayInOnboarding) {
+                // 用户开启必填，但入职表未显示 → 自动联动开启
+                await onToggleProperty(field.id, 'displayInOnboarding', true);
+                showToast(
+                  `已自动开启「${field.label}」的入职表显示（必填需配合）`,
+                  'info'
+                );
+              }
+              await onToggleProperty(field.id, 'requiredInOnboarding', v);
+            } catch (err) {
+              showToast(
+                err instanceof Error ? err.message : '操作失败',
+                'error'
+              );
+            }
+          }}
           ariaLabel="员工必填"
         />
       </td>
