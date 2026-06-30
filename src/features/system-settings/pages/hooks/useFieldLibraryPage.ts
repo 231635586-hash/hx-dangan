@@ -26,6 +26,12 @@ export interface ScenarioStats {
   interviewO: number;
   /** v3.7.3 面试登记表 - M/P 职级（管理岗/专业岗共享）启用字段数 */
   interviewMP: number;
+  /** v3.7.3.2 5 张场景卡中"必填"字段数（字段在该场景下可见 且 requiredInOnboarding=true） */
+  profileRequired: number;
+  onboardingRequired: number;
+  personalShowRequired: number;
+  interviewORequired: number;
+  interviewMPRequired: number;
   total: number;
   active: number;
 }
@@ -93,6 +99,22 @@ export const useFieldLibraryPage = () => {
       // v3.7.3 面试登记表字段数（按职级过滤可见 + 启用）；undefined 时按默认 true 计算
       interviewO: fields.filter((f) => f.isActive && (f.interviewVisibleO ?? true)).length,
       interviewMP: fields.filter((f) => f.isActive && (f.interviewVisibleMP ?? true)).length,
+      // v3.7.3.2 5 张场景卡的"必填"字段数：在该场景下可见 且 requiredInOnboarding=true
+      profileRequired: fields.filter(
+        (f) => f.isActive && f.displayInProfile && f.requiredInOnboarding
+      ).length,
+      onboardingRequired: fields.filter(
+        (f) => f.isActive && f.displayInOnboarding && f.requiredInOnboarding
+      ).length,
+      personalShowRequired: fields.filter(
+        (f) => f.isActive && f.displayInPersonalShow && f.requiredInOnboarding
+      ).length,
+      interviewORequired: fields.filter(
+        (f) => f.isActive && (f.interviewVisibleO ?? true) && f.requiredInOnboarding
+      ).length,
+      interviewMPRequired: fields.filter(
+        (f) => f.isActive && (f.interviewVisibleMP ?? true) && f.requiredInOnboarding
+      ).length,
       total: fields.length,
       active: fields.filter((f) => f.isActive).length,
     };
