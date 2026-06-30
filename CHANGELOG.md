@@ -27,9 +27,7 @@
 |  | 薪资模版 | /salary-template | 建设中 |
 | **报工管理** | 报工记录 | /report-work | 已开发 |
 |  | 报工审批 | /report-work/approve | 已开发 |
-| **系统管理** | 权限配置 | /settings/permission | 建设中 |
-|  | 人员档案配置 | /settings/fields | ✅ 已开发（v1.0.8） |
-|  | 字段授权 | /settings/fields/permission | 建设中（M4 待开发） |
+| **系统管理** | 人员档案配置 | /settings/fields | ✅ 已开发（v1.0.8） |
 
 ---
 
@@ -85,6 +83,7 @@
 | **v3.3.5 UI 文案** | 顶部 2 行提示（系统字段不允许删除/停用；系统内置菜单分组不允许编辑）；操作栏删除冗余「核心字段不可停用」文字 | 业务约束显式 |
 | **v3.6 各分组新增字段入口** | 页面标题 `员工档案字段设置` → `人员档案配置`；每个分组 header 加 `[＋ 新增字段]` 按钮（钉钉原设计）；`useFieldLibraryPage.openNewFieldInGroup(groupId)` 创建 stub 时锁定 `groupId`；FieldEditModal 加 `lockGroupId` prop 让分组 Select disabled | 一键在指定分组下加字段，分组不可改 |
 | **v3.7 字段管理规则升级** | ① `FieldLibrary` 新增 `isCustom?: boolean`（true=用户新增可删；false=预置仅可停用）<br>② 字段名称旁加紫色「自定义」标签（仅 `isCustom=true`）<br>③ 字段行操作栏新增「删除」按钮（仅 `isCustom=true && !isActive`）<br>④ 「系统信息」分组（`code='system_info'`）隐藏「新增字段」按钮<br>⑤ FieldEditModal 删除弹窗内「删除字段」按钮 + 「v3.6 锁定」UI 备注 + 移除 `onDelete` prop | 区分预置/自定义字段；删除仅对自定义字段已停用后开放 |
+| **v3.7.2 菜单清理** | 删除「系统管理」下「字段授权」「权限配置」两个子菜单（含对应路由 `/settings/permission`、`/settings/fields/permission` 及面包屑映射）| M4 暂不落地，移除无效占位 |
 
 #### 5. 多次 bug 修复（5 + 1 个 fix commit）
 
@@ -100,7 +99,7 @@
 #### 6. 菜单调整
 
 - **系统管理**新增子菜单「人员档案配置」 `/settings/fields`
-- 路由挂载：「字段授权」 `/settings/fields/permission` 占位（M4 待开发）
+- **v3.7.2 清理**：移除「字段授权」「权限配置」两个占位子菜单及对应路由（M4 暂不落地）
 
 #### 7. PRD/PRD 开发文档同步
 

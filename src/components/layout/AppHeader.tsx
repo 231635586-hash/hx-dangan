@@ -10,7 +10,6 @@ interface AppHeaderProps {
 const routeTitles: Record<string, string> = {
   '/archive': '人员档案',
   '/salary': '薪资档案',
-  '/settings/permission': '权限配置',
 };
 
 export function AppHeader(_props: AppHeaderProps) {
