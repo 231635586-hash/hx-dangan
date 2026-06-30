@@ -75,6 +75,8 @@ export const FieldLibraryPage: React.FC = () => {
     openFieldEditor,
     closeFieldEditor,
     toggleFieldProperty,
+    // v3.7.3 切换字段在面试登记表的可见性
+    toggleInterviewVisibility,
     updateFieldLabel,
     toggleActive,
     requestDeactivate,
@@ -296,6 +298,17 @@ export const FieldLibraryPage: React.FC = () => {
                           fields={groupFieldsMap.get(group.id) ?? []}
                           draggable={draggingGroupId === group.id}
                           onToggleProperty={toggleFieldProperty}
+                          // v3.7.3 面试登记表可见性切换
+                          onToggleInterviewVisibility={async (fieldId, type, value) => {
+                            try {
+                              await toggleInterviewVisibility(fieldId, type, value);
+                            } catch (err) {
+                              showToast(
+                                err instanceof Error ? err.message : '操作失败',
+                                'error'
+                              );
+                            }
+                          }}
                           onUpdateLabel={updateFieldLabel}
                           onEdit={(f) => openFieldEditor(f)}
                           onRequestDeactivate={(f) => requestDeactivate(f)}

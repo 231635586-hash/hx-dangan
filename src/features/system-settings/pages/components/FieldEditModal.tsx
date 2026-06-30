@@ -79,6 +79,7 @@ export const FieldEditModal: React.FC<FieldEditModalProps> = ({
       );
       // 从已有的 items 提取 label（value = label，所以直接用 label）
       setOptionLabels(field.options?.items?.map((i) => i.label) ?? []);
+      // v3.7.3.2: 移除 interviewVisibleO / interviewVisibleMP 状态初始化（弹窗不再编辑该字段）
     } else {
       // 新建
       setLabel('');
@@ -87,6 +88,7 @@ export const FieldEditModal: React.FC<FieldEditModalProps> = ({
       setHelpText('');
       setDefaultValue('');
       setOptionLabels([]);
+      // v3.7.3.2: 移除 setInterviewVisibleO/MP 调用
     }
     setError(null);
   }, [open, field, groups]);
@@ -150,6 +152,8 @@ export const FieldEditModal: React.FC<FieldEditModalProps> = ({
         displayInOnboarding: field?.displayInOnboarding ?? false,
         requiredInOnboarding: field?.requiredInOnboarding ?? false,
         displayInPersonalShow: field?.displayInPersonalShow ?? false,
+        // v3.7.3.2: 移除 interviewVisibleO / interviewVisibleMP 写入 finalData
+        // 这两个字段在列表行内编辑，不再走弹窗
         isSystem: isCore,
         // v3.7 修复：保留 isCustom 标志
         //  · 新建（openNewFieldInGroup 触发）：stub.isCustom=true → ?? true
@@ -367,6 +371,8 @@ export const FieldEditModal: React.FC<FieldEditModalProps> = ({
             </p>
           </div>
         )}
+
+        {/* v3.7.3.2: 移除"面试登记表可见性"区块 - 直接在列表行内编辑 O/M/P 开关 */}
       </div>
     </Modal>
   );

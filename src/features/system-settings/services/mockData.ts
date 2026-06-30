@@ -21,7 +21,7 @@ import type {
   FieldEditability,
 } from '../types/field';
 import type { OnboardingSubmission } from '@/features/onboarding/types/onboarding';
-import { PRESET_GROUPS, CORE_FIELD_METAS, NON_CORE_FIELD_PRESETS } from '../constants/presets';
+import { PRESET_GROUPS, CORE_FIELD_METAS, NON_CORE_FIELD_PRESETS, getDefaultInterviewVisibleO, getDefaultInterviewVisibleMP } from '../constants/presets';
 
 // ============ UUID 工具 ============
 
@@ -70,6 +70,9 @@ const buildFields = (): FieldLibrary[] => {
       displayInOnboarding: meta.defaultDisplayInOnboarding,
       requiredInOnboarding: meta.defaultRequiredInOnboarding,
       displayInPersonalShow: meta.defaultDisplayInPersonalShow,
+      // v3.7.3 面试登记表默认值（核心字段在 O 和 M/P 都默认可见）
+      interviewVisibleO: getDefaultInterviewVisibleO(meta.code),
+      interviewVisibleMP: getDefaultInterviewVisibleMP(meta.code),
       isSystem: true, // 核心字段
       isActive: true,
       validators: getDefaultValidators(meta.type),
@@ -98,6 +101,9 @@ const buildFields = (): FieldLibrary[] => {
       displayInOnboarding: false,
       requiredInOnboarding: false,
       displayInPersonalShow: isShowable(meta.code),
+      // v3.7.3 面试登记表默认值（按职级常识预填，详见 presets.ts INTERVIEW_DEFAULT_VISIBILITY）
+      interviewVisibleO: getDefaultInterviewVisibleO(meta.code),
+      interviewVisibleMP: getDefaultInterviewVisibleMP(meta.code),
       isSystem: isRealNameAuth, // 「实名认证」算系统字段
       isActive: true,
       validators: isRealNameAuth ? [] : getDefaultValidators(meta.type as FieldType),

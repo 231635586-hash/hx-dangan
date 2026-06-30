@@ -27,9 +27,7 @@
 |  | 薪资模版 | /salary-template | 建设中 |
 | **报工管理** | 报工记录 | /report-work | 已开发 |
 |  | 报工审批 | /report-work/approve | 已开发 |
-| **系统管理** | 权限配置 | /settings/permission | 建设中 |
-|  | 人员档案配置 | /settings/fields | ✅ 已开发（v1.0.8） |
-|  | 字段授权 | /settings/fields/permission | 建设中（M4 待开发） |
+| **系统管理** | 人员档案配置 | /settings/fields | ✅ 已开发（v1.0.8） |
 
 ---
 
@@ -85,6 +83,10 @@
 | **v3.3.5 UI 文案** | 顶部 2 行提示（系统字段不允许删除/停用；系统内置菜单分组不允许编辑）；操作栏删除冗余「核心字段不可停用」文字 | 业务约束显式 |
 | **v3.6 各分组新增字段入口** | 页面标题 `员工档案字段设置` → `人员档案配置`；每个分组 header 加 `[＋ 新增字段]` 按钮（钉钉原设计）；`useFieldLibraryPage.openNewFieldInGroup(groupId)` 创建 stub 时锁定 `groupId`；FieldEditModal 加 `lockGroupId` prop 让分组 Select disabled | 一键在指定分组下加字段，分组不可改 |
 | **v3.7 字段管理规则升级** | ① `FieldLibrary` 新增 `isCustom?: boolean`（true=用户新增可删；false=预置仅可停用）<br>② 字段名称旁加紫色「自定义」标签（仅 `isCustom=true`）<br>③ 字段行操作栏新增「删除」按钮（仅 `isCustom=true && !isActive`）<br>④ 「系统信息」分组（`code='system_info'`）隐藏「新增字段」按钮<br>⑤ FieldEditModal 删除弹窗内「删除字段」按钮 + 「v3.6 锁定」UI 备注 + 移除 `onDelete` prop | 区分预置/自定义字段；删除仅对自定义字段已停用后开放 |
+| **v3.7.2 菜单清理** | 删除「系统管理」下「字段授权」「权限配置」两个子菜单（含对应路由 `/settings/permission`、`/settings/fields/permission` 及面包屑映射）| M4 暂不落地，移除无效占位 |
+| **v3.7.3 面试登记表配置** | ① `FieldLibrary` 新增 `interviewVisibleO?` + `interviewVisibleMP?` 两个布尔（O 职级普工、M/P 职级管理/专业岗共享）<br>② `constants/presets.ts` 加 `INTERVIEW_DEFAULT_VISIBILITY` 默认值表（O 关闭 14 个非必要字段，M/P 全开）<br>③ `services/mockData.ts` 预填 30 字段默认值<br>④ `services/fieldApi.ts` 加 `toggleInterviewVisibility(id, type, value)`<br>⑤ `hooks/useFieldLibraryPage.ts` `ScenarioStats` 加 `interviewO`/`interviewMP` 计数 + `toggleInterviewVisibility` 处理器<br>⑥ `components/ScenarioCards.tsx` 3 列 → 5 列（3 上 + 2 下）；新增紫色「面试登记表-O 职级」「面试登记表-M/P 职级」2 张卡<br>⑦ `FieldRowCells/FieldTableRow/SortableFieldRow/SortableFieldList/FieldGroupTable` 加 2 列 O / M/P InlineSwitch（拖拽模式禁用）<br>⑧ `FieldEditModal.tsx` 加「面试登记表可见性」区块，含 2 个 checkbox<br>⑨ 列宽重新分配：22%/8%/13%/10%/13%/22% → 18%/7%/10%/8%/10%/7%/7%/20% | 支持面试登记表按职级（O/M/P）配置字段可见性；与现有场景（档案/入职/可见）共用字段池，零数据冗余 |
+| **v3.7.3.1 必填联动 bug** | `FieldRowCells.tsx` 必填列：移除 `disabled={!field.displayInOnboarding}` + 加自动联动（开必填→自动开入职表显示+toast） | 30 字段必填均可编辑（修复灰按钮 bug） |
+| **v3.7.3.2 完全解耦** | ① `FieldRowCells.tsx` 必填列：移除 v3.7.3.1 的自动联动和 toast，回归最简单的 `onToggleProperty`（必填是字段级属性，与「入职表显示」无任何关联）<br>② `FieldEditModal.tsx`：删除「面试登记表可见性」区块（O/M/P 两个 checkbox），相关配置移到列表行内<br>③ `hooks/useFieldLibraryPage.ts` `ScenarioStats` 加 5 个 `*Required` 计数（字段在该场景下可见 且 requiredInOnboarding=true）<br>④ `ScenarioCards.tsx` 5 张卡都加副标题"其中 X 个必填" | 「必填」是字段级属性，与场景可见性完全独立；弹窗保持简洁，所有配置走列表行内 |
 
 #### 5. 多次 bug 修复（5 + 1 个 fix commit）
 
@@ -100,7 +102,7 @@
 #### 6. 菜单调整
 
 - **系统管理**新增子菜单「人员档案配置」 `/settings/fields`
-- 路由挂载：「字段授权」 `/settings/fields/permission` 占位（M4 待开发）
+- **v3.7.2 清理**：移除「字段授权」「权限配置」两个占位子菜单及对应路由（M4 暂不落地）
 
 #### 7. PRD/PRD 开发文档同步
 

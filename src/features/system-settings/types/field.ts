@@ -90,6 +90,10 @@ export interface FieldLibrary {
   displayInOnboarding: boolean; // 场景 2：入职登记表可见
   requiredInOnboarding: boolean; // 入职表是否必填
   displayInPersonalShow: boolean; // 场景 3：员工之间相互可见
+  /** v3.7.3 面试登记表 - O 职级（普工/操作工）是否可见（默认 true） */
+  interviewVisibleO?: boolean;
+  /** v3.7.3 面试登记表 - M/P 职级（管理岗/专业岗共享一套字段）是否可见（默认 true） */
+  interviewVisibleMP?: boolean;
   isSystem: boolean; // 核心字段，不可改 type/code
   isCustom?: boolean; // v3.7 用户自定义字段（true=通过「新增字段」创建的，可删除；undefined/false=预置字段，仅可停用不可删除）
   isActive: boolean; // false=停用（软删除）

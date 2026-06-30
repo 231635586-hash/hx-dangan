@@ -247,6 +247,28 @@ export const listVisibleForRole = async (
   return { code: 0, data };
 };
 
+/**
+ * v3.7.3 切换字段在面试登记表的可见性（O 职级 或 M/P 职级）
+ *
+ * type='O'    → 修改 interviewVisibleO
+ * type='MP'   → 修改 interviewVisibleMP
+ */
+export const toggleInterviewVisibility = async (
+  id: string,
+  type: 'O' | 'MP',
+  value: boolean
+): Promise<ApiResponse<null>> => {
+  await delay();
+  const patch: Partial<FieldLibrary> =
+    type === 'O' ? { interviewVisibleO: value } : { interviewVisibleMP: value };
+  const res = await update(id, patch);
+  return {
+    code: res.code,
+    data: null,
+    message: res.message,
+  };
+};
+
 // ============ 批量工具 ============
 
 /**
@@ -268,6 +290,7 @@ export const fieldApi = {
   update,
   remove,
   toggleActive,
+  toggleInterviewVisibility,
   reorderField,
   getSystemFields,
 };

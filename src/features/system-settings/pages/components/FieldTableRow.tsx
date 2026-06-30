@@ -3,6 +3,8 @@
  *
  * 包装 FieldRowCells + tr；
  * SortableFieldRow 用于拖拽场景，本组件用于普通场景。
+ *
+ * v3.7.3 加 onToggleInterviewVisibility prop（O 职级 / M+P 职级）
  */
 
 import React from 'react';
@@ -14,6 +16,12 @@ export interface FieldTableRowProps {
   onToggleProperty: (
     fieldId: string,
     prop: 'displayInProfile' | 'displayInOnboarding' | 'requiredInOnboarding' | 'displayInPersonalShow',
+    value: boolean
+  ) => Promise<void> | void;
+  /** v3.7.3 切换字段在面试登记表的可见性（O 职级 或 M/P 职级） */
+  onToggleInterviewVisibility: (
+    fieldId: string,
+    type: 'O' | 'MP',
     value: boolean
   ) => Promise<void> | void;
   onUpdateLabel: (fieldId: string, label: string) => Promise<void> | void;
@@ -29,6 +37,7 @@ export interface FieldTableRowProps {
 export const FieldTableRow: React.FC<FieldTableRowProps> = ({
   field,
   onToggleProperty,
+  onToggleInterviewVisibility,
   onUpdateLabel,
   onEdit,
   onRequestDeactivate,
@@ -44,11 +53,14 @@ export const FieldTableRow: React.FC<FieldTableRowProps> = ({
       <FieldRowCells
         field={field}
         onToggleProperty={onToggleProperty}
+        onToggleInterviewVisibility={onToggleInterviewVisibility}
         onUpdateLabel={onUpdateLabel}
         onEdit={onEdit}
         onRequestDeactivate={onRequestDeactivate}
         onToggleActive={onToggleActive}
         onRequestDelete={onRequestDelete}
+        // 非拖拽场景：开关可点
+        draggable={false}
       />
     </tr>
   );

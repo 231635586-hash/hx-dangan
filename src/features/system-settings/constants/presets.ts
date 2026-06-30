@@ -227,3 +227,52 @@ export const NON_CORE_FIELD_PRESETS = [
 
   // 个人材料（暂留空，由 HR 在实际使用中按需补充）
 ];
+
+/**
+ * v3.7.3 面试登记表默认值（按职级常识预填）
+ *
+ * - O 职级（普工/操作工）：仅收集基础入离职信息（姓名/工号/手机/身份证/银行卡/紧急联系人/合同）
+ *   → 字段少而精，避免一线员工抵触
+ * - M/P 职级（管理岗 + 专业岗，共享一套字段）：全字段开放
+ *   → 管理层和专业岗需要详细背景信息（学历/家庭/个人材料等）
+ *
+ * Map 结构：code → { interviewVisibleO, interviewVisibleMP }
+ * 未列出的 code 默认 O/M/P 都可见（false = 关闭可见）
+ */
+export const INTERVIEW_DEFAULT_VISIBILITY: Record<
+  string,
+  { interviewVisibleO: boolean; interviewVisibleMP: boolean }
+> = {
+  // ===== O 关闭 / M-P 开启 =====
+  // 个人信息（普工不强制收集）
+  birth_date: { interviewVisibleO: false, interviewVisibleMP: true },
+  gender: { interviewVisibleO: false, interviewVisibleMP: true },
+  nationality: { interviewVisibleO: false, interviewVisibleMP: true },
+  marital_status: { interviewVisibleO: false, interviewVisibleMP: true },
+  political_status: { interviewVisibleO: false, interviewVisibleMP: true },
+  party_join_date: { interviewVisibleO: false, interviewVisibleMP: true },
+  // 学历信息（普工不强制收集）
+  highest_education: { interviewVisibleO: false, interviewVisibleMP: true },
+  degree: { interviewVisibleO: false, interviewVisibleMP: true },
+  school: { interviewVisibleO: false, interviewVisibleMP: true },
+  major: { interviewVisibleO: false, interviewVisibleMP: true },
+  graduation_date: { interviewVisibleO: false, interviewVisibleMP: true },
+  // 家庭信息
+  family_member_name: { interviewVisibleO: false, interviewVisibleMP: true },
+  family_member_relation: { interviewVisibleO: false, interviewVisibleMP: true },
+  family_member_phone: { interviewVisibleO: false, interviewVisibleMP: true },
+};
+
+/**
+ * v3.7.3 获取字段的面试登记表默认值（O 职级）
+ */
+export const getDefaultInterviewVisibleO = (code: string): boolean => {
+  return INTERVIEW_DEFAULT_VISIBILITY[code]?.interviewVisibleO ?? true;
+};
+
+/**
+ * v3.7.3 获取字段的面试登记表默认值（M/P 职级）
+ */
+export const getDefaultInterviewVisibleMP = (code: string): boolean => {
+  return INTERVIEW_DEFAULT_VISIBILITY[code]?.interviewVisibleMP ?? true;
+};

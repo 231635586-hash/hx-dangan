@@ -68,8 +68,6 @@ const menuItems: MenuItem[] = [
     icon: SettingsIcon,
     children: [
       { key: 'field-library', label: '人员档案配置', path: '/settings/fields' },
-      { key: 'field-permission', label: '字段授权', path: '/settings/fields/permission' },
-      { key: 'permission', label: '权限配置', path: '/settings/permission' },
     ],
   },
 ];

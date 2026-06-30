@@ -19,6 +19,12 @@ export interface FieldRowCellsProps {
     prop: 'displayInProfile' | 'displayInOnboarding' | 'requiredInOnboarding' | 'displayInPersonalShow',
     value: boolean
   ) => Promise<void> | void;
+  /** v3.7.3 切换字段在面试登记表的可见性（O 职级 或 M/P 职级） */
+  onToggleInterviewVisibility: (
+    fieldId: string,
+    type: 'O' | 'MP',
+    value: boolean
+  ) => Promise<void> | void;
   onUpdateLabel: (fieldId: string, label: string) => Promise<void> | void;
   onEdit: (field: FieldLibrary) => void;
   /** 点击「停用」时触发（弹出二次确认） */
@@ -27,6 +33,8 @@ export interface FieldRowCellsProps {
   onToggleActive: (fieldId: string) => Promise<void> | void;
   /** 点击「删除」时触发（弹出二次确认，仅非核心字段） */
   onRequestDelete: (field: FieldLibrary) => void;
+  /** 是否处于顺序调整模式（拖拽模式下开关不可点） */
+  draggable?: boolean;
 }
 
 const typeLabels: Record<FieldType | string, string> = {
@@ -42,11 +50,13 @@ const typeLabels: Record<FieldType | string, string> = {
 export const FieldRowCells: React.FC<FieldRowCellsProps> = ({
   field,
   onToggleProperty,
+  onToggleInterviewVisibility,
   onUpdateLabel,
   onEdit,
   onRequestDeactivate,
   onToggleActive,
   onRequestDelete,
+  draggable = false,
 }) => {
   const [editingLabel, setEditingLabel] = useState(false);
   const [labelDraft, setLabelDraft] = useState(field.label);
@@ -79,7 +89,7 @@ export const FieldRowCells: React.FC<FieldRowCellsProps> = ({
   return (
     <>
       {/* 字段名称 */}
-      <td className="py-2.5 px-3 text-sm text-left" style={{ width: '22%' }}>
+      <td className="py-2.5 px-3 text-sm text-left" style={{ width: '18%' }}>
         {editingLabel ? (
           <input
             ref={inputRef}
@@ -119,7 +129,7 @@ export const FieldRowCells: React.FC<FieldRowCellsProps> = ({
       </td>
 
       {/* 类型 */}
-      <td className="py-2.5 px-3 text-sm text-left" style={{ width: '8%' }}>
+      <td className="py-2.5 px-3 text-sm text-left" style={{ width: '7%' }}>
         {field.isSystem ? (
           <span className="inline-flex items-center px-1.5 py-0.5 text-[10px] font-medium rounded bg-blue-50 text-blue-600 border border-blue-200">
             系统
@@ -132,7 +142,7 @@ export const FieldRowCells: React.FC<FieldRowCellsProps> = ({
       </td>
 
       {/* 入职表显示 */}
-      <td className="py-2.5 px-3 text-sm text-center" style={{ width: '13%' }}>
+      <td className="py-2.5 px-3 text-sm text-center" style={{ width: '10%' }}>
         <InlineSwitch
           checked={field.displayInOnboarding}
           onChange={(v) => onToggleProperty(field.id, 'displayInOnboarding', v)}
@@ -140,18 +150,19 @@ export const FieldRowCells: React.FC<FieldRowCellsProps> = ({
         />
       </td>
 
-      {/* 必填 */}
-      <td className="py-2.5 px-3 text-sm text-center" style={{ width: '10%' }}>
+      {/* 必填 - v3.7.3.2 完全独立：与「入职表显示」无任何联动 */}
+      <td className="py-2.5 px-3 text-sm text-center" style={{ width: '8%' }}>
         <InlineSwitch
           checked={field.requiredInOnboarding}
-          disabled={!field.displayInOnboarding}
+          // v3.7.3.2: 完全解耦 - 该字段在它出现的所有表单里都必填
+          // 与「入职表显示」「档案显示」「面试可见」等无任何关联
           onChange={(v) => onToggleProperty(field.id, 'requiredInOnboarding', v)}
-          ariaLabel="员工必填"
+          ariaLabel="字段必填"
         />
       </td>
 
       {/* 个人可见 */}
-      <td className="py-2.5 px-3 text-sm text-center" style={{ width: '13%' }}>
+      <td className="py-2.5 px-3 text-sm text-center" style={{ width: '10%' }}>
         <InlineSwitch
           checked={field.displayInPersonalShow}
           onChange={(v) => onToggleProperty(field.id, 'displayInPersonalShow', v)}
@@ -159,8 +170,28 @@ export const FieldRowCells: React.FC<FieldRowCellsProps> = ({
         />
       </td>
 
+      {/* v3.7.3 面试-O 职级（普工/操作工）可见 */}
+      <td className="py-2.5 px-2 text-sm text-center" style={{ width: '7%' }}>
+        <InlineSwitch
+          checked={field.interviewVisibleO ?? true}
+          disabled={draggable}
+          onChange={(v) => onToggleInterviewVisibility(field.id, 'O', v)}
+          ariaLabel="面试-O 职级可见"
+        />
+      </td>
+
+      {/* v3.7.3 面试-M/P 职级（管理岗/专业岗）可见 */}
+      <td className="py-2.5 px-2 text-sm text-center" style={{ width: '7%' }}>
+        <InlineSwitch
+          checked={field.interviewVisibleMP ?? true}
+          disabled={draggable}
+          onChange={(v) => onToggleInterviewVisibility(field.id, 'MP', v)}
+          ariaLabel="面试-M/P 职级可见"
+        />
+      </td>
+
       {/* 操作 */}
-      <td className="py-2.5 px-3 text-sm text-left whitespace-nowrap" style={{ width: '22%', minWidth: 200 }}>
+      <td className="py-2.5 px-3 text-sm text-left whitespace-nowrap" style={{ width: '20%', minWidth: 180 }}>
         <div className="flex items-center gap-2 flex-nowrap">
           <button
             type="button"
