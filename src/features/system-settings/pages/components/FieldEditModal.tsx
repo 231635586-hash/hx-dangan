@@ -61,6 +61,9 @@ export const FieldEditModal: React.FC<FieldEditModalProps> = ({
   const [defaultValue, setDefaultValue] = useState('');
   // v3.2 选项只有 label（value 自动 = label）
   const [optionLabels, setOptionLabels] = useState<string[]>([]);
+  // v3.7.3 面试登记表可见性（默认值见 presets.ts INTERVIEW_DEFAULT_VISIBILITY）
+  const [interviewVisibleO, setInterviewVisibleO] = useState(true);
+  const [interviewVisibleMP, setInterviewVisibleMP] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -79,6 +82,9 @@ export const FieldEditModal: React.FC<FieldEditModalProps> = ({
       );
       // 从已有的 items 提取 label（value = label，所以直接用 label）
       setOptionLabels(field.options?.items?.map((i) => i.label) ?? []);
+      // v3.7.3 面试登记表可见性（编辑时保留原值；undefined 时按默认 true）
+      setInterviewVisibleO(field.interviewVisibleO ?? true);
+      setInterviewVisibleMP(field.interviewVisibleMP ?? true);
     } else {
       // 新建
       setLabel('');
@@ -87,6 +93,9 @@ export const FieldEditModal: React.FC<FieldEditModalProps> = ({
       setHelpText('');
       setDefaultValue('');
       setOptionLabels([]);
+      // v3.7.3 新建字段默认 O 和 M/P 都可见（HR 可在弹窗中关闭）
+      setInterviewVisibleO(true);
+      setInterviewVisibleMP(true);
     }
     setError(null);
   }, [open, field, groups]);
@@ -150,6 +159,9 @@ export const FieldEditModal: React.FC<FieldEditModalProps> = ({
         displayInOnboarding: field?.displayInOnboarding ?? false,
         requiredInOnboarding: field?.requiredInOnboarding ?? false,
         displayInPersonalShow: field?.displayInPersonalShow ?? false,
+        // v3.7.3 面试登记表可见性（来自弹窗 state）
+        interviewVisibleO,
+        interviewVisibleMP,
         isSystem: isCore,
         // v3.7 修复：保留 isCustom 标志
         //  · 新建（openNewFieldInGroup 触发）：stub.isCustom=true → ?? true
@@ -367,6 +379,46 @@ export const FieldEditModal: React.FC<FieldEditModalProps> = ({
             </p>
           </div>
         )}
+
+        {/* v3.7.3 面试登记表可见性（O 职级 + M/P 职级） */}
+        <div>
+          <label className="block text-sm font-medium mb-2">
+            面试登记表可见性
+            <span className="text-xs text-[var(--color-text-disabled)] ml-2 font-normal">
+              控制此字段是否出现在候选人面试登记表
+            </span>
+          </label>
+          <div className="space-y-1.5">
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={interviewVisibleO}
+                onChange={(e) => setInterviewVisibleO(e.target.checked)}
+                className="w-4 h-4 cursor-pointer"
+              />
+              <span className="text-sm">
+                <span className="inline-flex items-center px-1.5 py-0.5 text-[10px] font-medium rounded bg-purple-50 text-purple-600 border border-purple-200 mr-1">
+                  O
+                </span>
+                用于 O 职级（普工/操作工）面试登记
+              </span>
+            </label>
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={interviewVisibleMP}
+                onChange={(e) => setInterviewVisibleMP(e.target.checked)}
+                className="w-4 h-4 cursor-pointer"
+              />
+              <span className="text-sm">
+                <span className="inline-flex items-center px-1.5 py-0.5 text-[10px] font-medium rounded bg-pink-50 text-pink-600 border border-pink-200 mr-1">
+                  M/P
+                </span>
+                用于 M/P 职级（管理岗/专业岗）面试登记
+              </span>
+            </label>
+          </div>
+        </div>
       </div>
     </Modal>
   );

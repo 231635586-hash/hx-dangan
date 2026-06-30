@@ -16,12 +16,16 @@ import type { FieldLibrary, FieldGroup } from '../../types/field';
 import { fieldApi } from '../../services/fieldApi';
 import { groupApi } from '../../services/groupApi';
 
-export type SceneKey = 'profile' | 'onboarding' | 'personalShow';
+export type SceneKey = 'profile' | 'onboarding' | 'personalShow' | 'interviewO' | 'interviewMP';
 
 export interface ScenarioStats {
   profile: number;
   onboarding: number;
   personalShow: number;
+  /** v3.7.3 面试登记表 - O 职级（普工/操作工）启用字段数 */
+  interviewO: number;
+  /** v3.7.3 面试登记表 - M/P 职级（管理岗/专业岗共享）启用字段数 */
+  interviewMP: number;
   total: number;
   active: number;
 }
@@ -86,6 +90,9 @@ export const useFieldLibraryPage = () => {
       profile: fields.filter((f) => f.isActive && f.displayInProfile).length,
       onboarding: fields.filter((f) => f.isActive && f.displayInOnboarding).length,
       personalShow: fields.filter((f) => f.isActive && f.displayInPersonalShow).length,
+      // v3.7.3 面试登记表字段数（按职级过滤可见 + 启用）；undefined 时按默认 true 计算
+      interviewO: fields.filter((f) => f.isActive && (f.interviewVisibleO ?? true)).length,
+      interviewMP: fields.filter((f) => f.isActive && (f.interviewVisibleMP ?? true)).length,
       total: fields.length,
       active: fields.filter((f) => f.isActive).length,
     };
@@ -140,6 +147,28 @@ export const useFieldLibraryPage = () => {
       );
       const res = await fieldApi.update(fieldId, { label });
       if (res.code !== 0) {
+        throw new Error(res.message ?? '更新失败');
+      }
+    },
+    []
+  );
+
+  /**
+   * v3.7.3 切换字段在面试登记表的可见性（O 职级 或 M/P 职级）
+   * 乐观更新：本地立即更新 + 后台持久化
+   */
+  const toggleInterviewVisibility = useCallback(
+    async (fieldId: string, type: 'O' | 'MP', value: boolean) => {
+      const prop = type === 'O' ? 'interviewVisibleO' : 'interviewVisibleMP';
+      setFields((prev) =>
+        prev.map((f) => (f.id === fieldId ? { ...f, [prop]: value } : f))
+      );
+      const res = await fieldApi.toggleInterviewVisibility(fieldId, type, value);
+      if (res.code !== 0) {
+        // 回滚
+        setFields((prev) =>
+          prev.map((f) => (f.id === fieldId ? { ...f, [prop]: !value } : f))
+        );
         throw new Error(res.message ?? '更新失败');
       }
     },
@@ -605,6 +634,8 @@ export const useFieldLibraryPage = () => {
     closeFieldEditor,
     toggleFieldProperty,
     updateFieldLabel,
+    // v3.7.3 面试登记表可见性切换
+    toggleInterviewVisibility,
     toggleActive,
     requestDeactivate,
     cancelDeactivate,

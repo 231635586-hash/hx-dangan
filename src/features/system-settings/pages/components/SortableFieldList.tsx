@@ -4,6 +4,8 @@
  * 内层 SortableContext：某个分组内部的字段列表。
  * - 该分组进入「顺序调整」模式时（draggable=true），行内出现拖拽手把，字段可上下拖。
  * - 拖动时仅本地更新顺序（保存时才提交）。
+ *
+ * v3.7.3 加 onToggleInterviewVisibility prop（O 职级 / M+P 职级）和表头 2 列
  */
 
 import React from 'react';
@@ -35,6 +37,12 @@ export interface SortableFieldListProps {
     prop: 'displayInProfile' | 'displayInOnboarding' | 'requiredInOnboarding' | 'displayInPersonalShow',
     value: boolean
   ) => Promise<void> | void;
+  /** v3.7.3 切换字段在面试登记表的可见性（O 职级 或 M/P 职级） */
+  onToggleInterviewVisibility: (
+    fieldId: string,
+    type: 'O' | 'MP',
+    value: boolean
+  ) => Promise<void> | void;
   onUpdateLabel: (fieldId: string, label: string) => Promise<void> | void;
   onEdit: (field: FieldLibrary) => void;
   onRequestDeactivate: (field: FieldLibrary) => void;
@@ -49,6 +57,7 @@ export const SortableFieldList: React.FC<SortableFieldListProps> = (props) => {
     fields,
     draggable,
     onToggleProperty,
+    onToggleInterviewVisibility,
     onUpdateLabel,
     onEdit,
     onRequestDeactivate,
@@ -92,22 +101,29 @@ export const SortableFieldList: React.FC<SortableFieldListProps> = (props) => {
             <tr>
               {/* 拖拽手把列：仅在可拖拽时渲染（不预留占位） */}
               {draggable && <th className="py-2 px-1 w-6" />}
-              <th className="py-2 px-3 text-left font-normal" style={{ width: '22%' }}>
+              <th className="py-2 px-3 text-left font-normal" style={{ width: '18%' }}>
                 字段名称
               </th>
-              <th className="py-2 px-3 text-left font-normal" style={{ width: '8%' }}>
+              <th className="py-2 px-3 text-left font-normal" style={{ width: '7%' }}>
                 类型
               </th>
-              <th className="py-2 px-3 text-center font-normal" style={{ width: '13%' }}>
+              <th className="py-2 px-3 text-center font-normal" style={{ width: '10%' }}>
                 入职表
               </th>
-              <th className="py-2 px-3 text-center font-normal" style={{ width: '10%' }}>
+              <th className="py-2 px-3 text-center font-normal" style={{ width: '8%' }}>
                 必填
               </th>
-              <th className="py-2 px-3 text-center font-normal" style={{ width: '13%' }}>
+              <th className="py-2 px-3 text-center font-normal" style={{ width: '10%' }}>
                 个人可见
               </th>
-              <th className="py-2 px-3 text-left font-normal" style={{ width: '22%' }}>
+              {/* v3.7.3 面试登记表可见性 2 列 */}
+              <th className="py-2 px-2 text-center font-normal" style={{ width: '7%' }}>
+                面试-O
+              </th>
+              <th className="py-2 px-2 text-center font-normal" style={{ width: '7%' }}>
+                面试-M/P
+              </th>
+              <th className="py-2 px-3 text-left font-normal" style={{ width: '20%' }}>
                 操作
               </th>
             </tr>
@@ -119,6 +135,7 @@ export const SortableFieldList: React.FC<SortableFieldListProps> = (props) => {
                 field={field}
                 draggable={draggable}
                 onToggleProperty={onToggleProperty}
+                onToggleInterviewVisibility={onToggleInterviewVisibility}
                 onUpdateLabel={onUpdateLabel}
                 onEdit={onEdit}
                 onRequestDeactivate={onRequestDeactivate}

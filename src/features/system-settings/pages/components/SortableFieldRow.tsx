@@ -21,6 +21,12 @@ export interface SortableFieldRowProps {
     prop: 'displayInProfile' | 'displayInOnboarding' | 'requiredInOnboarding' | 'displayInPersonalShow',
     value: boolean
   ) => Promise<void> | void;
+  /** v3.7.3 切换字段在面试登记表的可见性（O 职级 或 M/P 职级） */
+  onToggleInterviewVisibility: (
+    fieldId: string,
+    type: 'O' | 'MP',
+    value: boolean
+  ) => Promise<void> | void;
   onUpdateLabel: (fieldId: string, label: string) => Promise<void> | void;
   onEdit: (field: FieldLibrary) => void;
   onRequestDeactivate: (field: FieldLibrary) => void;
@@ -33,6 +39,7 @@ export const SortableFieldRow: React.FC<SortableFieldRowProps> = (props) => {
     field,
     draggable,
     onToggleProperty,
+    onToggleInterviewVisibility,
     onUpdateLabel,
     onEdit,
     onRequestDeactivate,
@@ -75,11 +82,13 @@ export const SortableFieldRow: React.FC<SortableFieldRowProps> = (props) => {
       <FieldRowCells
         field={field}
         onToggleProperty={onToggleProperty}
+        onToggleInterviewVisibility={onToggleInterviewVisibility}
         onUpdateLabel={onUpdateLabel}
         onEdit={onEdit}
         onRequestDeactivate={onRequestDeactivate}
         onToggleActive={onToggleActive}
         onRequestDelete={onRequestDelete}
+        draggable={draggable}
       />
     </tr>
   );
